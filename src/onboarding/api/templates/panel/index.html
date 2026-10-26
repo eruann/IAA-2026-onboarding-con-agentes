@@ -5,11 +5,11 @@
 
 {% block content %}
   <section>
-    <h2>Misiones pendientes</h2>
+    <h2>Misiones y entregas</h2>
     {% if pending %}
       <table>
         <thead>
-          <tr><th>Ingresante</th><th>Misión</th><th>Estado</th></tr>
+          <tr><th>Ingresante</th><th>Misión</th><th>Estado</th><th>Evidencia enviada</th></tr>
         </thead>
         <tbody>
           {% for item in pending %}
@@ -17,6 +17,7 @@
               <td>{{ item.person }}</td>
               <td>{{ item.quest }}</td>
               <td>{{ item.status }}</td>
+              <td class="evidence">{{ item.evidence or "—" }}</td>
             </tr>
           {% endfor %}
         </tbody>
