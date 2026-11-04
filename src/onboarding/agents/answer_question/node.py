@@ -31,7 +31,7 @@ def _context(chunks: list[RetrievedChunk]) -> str:
 # recorrido: nodo-respuesta
 def make_answer_question(models: Models) -> Node:
     def answer_question(state: OnboardingState) -> dict:
-        chunks = retrieve(state.get("input", ""), k=5)
+        chunks = retrieve(state.get("input", ""))
         output = ask_model(models.main, PROMPT, state, _context(chunks))
         citations = list(dict.fromkeys(f"{chunk.document} § {chunk.section}" for chunk in chunks))
 
