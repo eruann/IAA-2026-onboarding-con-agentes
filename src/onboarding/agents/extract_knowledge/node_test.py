@@ -16,6 +16,7 @@ from onboarding.agents.extract_knowledge import extract_triples, make_extract_kn
 from onboarding.agents.extract_knowledge.node import (
     _SCHEMA,
     EXTRACTION_PROMPT,
+    TOP_PROCEDURES,
     _review_if_unplaced,
 )
 from onboarding.knowledge import KnowledgeTriple, load_graph, save_triples
@@ -100,7 +101,7 @@ def test_el_prompt_lleva_organigrama_y_procedimientos(structured_llm) -> None:
     assert isinstance(system, SystemMessage)
     assert "<organigrama>" in system.content
     assert "<procedimientos>" in system.content
-    assert '<documento nombre="compras.md">' in system.content
+    assert '<documento nombre="bienvenida.md">' in system.content  # va siempre
     assert '<documento nombre="README.md">' not in system.content
     assert '<documento nombre="organigrama.md">' not in system.content
 
@@ -112,7 +113,7 @@ def _procedimientos(texto: str, structured_llm) -> str:
     return modelo.seen[0].content.split("<procedimientos>")[-1]
 
 
-def test_el_grep_manda_solo_los_procedimientos_que_nombran_la_conversacion(
+def test_manda_solo_los_procedimientos_que_mejor_coinciden_con_la_conversacion(
     structured_llm,
 ) -> None:
     texto = "Ignacio Pereyra llama a los clientes con atraso para gestionar los pagos"
@@ -125,13 +126,28 @@ def test_el_grep_manda_solo_los_procedimientos_que_nombran_la_conversacion(
     assert '<documento nombre="organigrama.md">' not in procedimientos
 
 
-def test_si_el_grep_no_encuentra_nada_manda_todos_los_procedimientos(structured_llm) -> None:
+def test_si_ningun_procedimiento_coincide_manda_solo_la_bienvenida(structured_llm) -> None:
     procedimientos = _procedimientos("Juan sabe tocar la guitarra", structured_llm)
 
-    assert '<documento nombre="compras.md">' in procedimientos
+    assert procedimientos.count("<documento nombre=") == 1
+    assert '<documento nombre="bienvenida.md">' in procedimientos
+
+
+def test_manda_como_mucho_los_tres_mejores_mas_la_bienvenida(structured_llm) -> None:
+    # Palabras que están en muchos procedimientos: antes iban todos los que las nombraban
+    texto = "Para el pedido del cliente hay que avisarle al proveedor y cargarlo en el sistema"
+
+    procedimientos = _procedimientos(texto, structured_llm)
+
+    assert procedimientos.count("<documento nombre=") == TOP_PROCEDURES + 1
+    assert '<documento nombre="bienvenida.md">' in procedimientos
+
+
+def test_una_palabra_rara_pesa_mas_que_una_comun(structured_llm) -> None:
+    # "eCheq" solo está en tesorería; "cliente" está en muchos
+    procedimientos = _procedimientos("El cliente mandó un eCheq rechazado", structured_llm)
+
     assert '<documento nombre="tesoreria.md">' in procedimientos
-    assert '<documento nombre="organigrama.md">' not in procedimientos
-    assert '<documento nombre="README.md">' not in procedimientos
 
 
 def test_sin_modelo_usa_el_del_proyecto(monkeypatch: pytest.MonkeyPatch, structured_llm) -> None:

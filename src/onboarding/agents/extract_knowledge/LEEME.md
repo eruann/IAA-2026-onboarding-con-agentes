@@ -55,9 +55,12 @@
   le suma al sujeto los apellidos que siguen en la frase si el modelo los recortó,
   y le devuelve al objeto las palabras de la frase si el modelo las "corrigió"
   ("banco micro" no pasa a "banco macro"). Para descartar lo que ya está escrito,
-  `extract_triples` no le manda al modelo todos los procedimientos: primero un grep
-  (`_grep_procedures`) elige los que nombran alguna palabra de la conversación, más
-  `bienvenida.md` (de ahí sale la criticidad); si no encuentra ninguno, van todos.
+  `extract_triples` no le manda al modelo todos los procedimientos: BM25
+  (`_top_procedures`) elige los 3 que mejor coinciden con la conversación (una
+  palabra rara como "eCheq" pesa más que una que está en todos, como "pedido"),
+  más `bienvenida.md` (de ahí sale la criticidad); si ninguno comparte una palabra,
+  va solo `bienvenida.md`. En el benchmark de captura rinde igual que mandar todos
+  los que compartían una palabra, con 30 % menos de tokens.
   Lo único que se deduce es la herramienta de algo que alguien hizo: "hizo la tabla
   dinámica del informe de ventas" y la conversación o un procedimiento dice que el
   informe es un Excel, entonces sabe de Excel. El modelo lo devuelve aparte

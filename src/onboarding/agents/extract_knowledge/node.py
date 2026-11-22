@@ -14,8 +14,10 @@ tal cual busca los cercanos) en vez de extraer. La forma de una relación
 (`KnowledgeTriple`) y las consultas al grafo están en la knowledge layer.
 """
 
+import math
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
@@ -215,9 +217,43 @@ _STOPWORDS = frozenset(
 )
 
 
+# Cuántos procedimientos van, además de bienvenida.md: los de mejor puntaje BM25.
+# En el benchmark de captura, 3 dio el mismo F1 que mandar todos los que compartían
+# alguna palabra, con 30 % menos de tokens, y todo entra en 16k (Ollama).
+TOP_PROCEDURES = 3
+# Los parámetros de siempre de BM25: k1, cuánto suma repetir una palabra; b, cuánto
+# se castiga un documento largo
+_BM25_K1 = 1.5
+_BM25_B = 0.75
+
+
+def _terms(text: str) -> list[str]:
+    return [_stem(w) for w in _words(text) if len(w) >= 3 and w not in _STOPWORDS]
+
+
 @lru_cache
-def _words_of(name: str) -> frozenset[str]:
-    return frozenset(_stem(w) for w in _words((CORPUS_DIR / name).read_text(encoding="utf-8")))
+def _bm25_index() -> tuple[dict[str, Counter[str]], Counter[str], float]:
+    """Por procedimiento (menos bienvenida.md, que va siempre), cuántas veces aparece
+    cada palabra; en cuántos procedimientos aparece cada una; y el largo promedio."""
+    names = [n for n in _procedure_names() if n != WELCOME]
+    counts = {n: Counter(_terms((CORPUS_DIR / n).read_text(encoding="utf-8"))) for n in names}
+    in_docs = Counter(w for c in counts.values() for w in c)
+    average = sum(c.total() for c in counts.values()) / max(len(counts), 1)
+    return counts, in_docs, average
+
+
+def _bm25(query: set[str], name: str) -> float:
+    counts, in_docs, average = _bm25_index()
+    words, total = counts[name], len(counts)
+    length = words.total()
+    score = 0.0
+    for word in query & words.keys():
+        # Una palabra rara ("eCheq") pesa mucho; una que está en todos ("pedido"), casi nada
+        idf = math.log(1 + (total - in_docs[word] + 0.5) / (in_docs[word] + 0.5))
+        often = words[word]
+        damping = _BM25_K1 * (1 - _BM25_B + _BM25_B * length / average)
+        score += idf * often * (_BM25_K1 + 1) / (often + damping)
+    return score
 
 
 def _words(text: str) -> list[str]:
@@ -231,16 +267,18 @@ def _stem(word: str) -> str:
     return word[:-1] if word.endswith("s") else word
 
 
-def _grep_procedures(text: str) -> tuple[str, ...]:
-    """Los procedimientos que nombran alguna palabra de la conversación (5 letras o
-    más, sin tildes ni plural), más bienvenida.md. Si ninguno la nombra, todos: el
-    modelo tiene que poder confirmar que lo que se dijo no está escrito."""
-    wanted = {_stem(w) for w in _words(text) if len(w) >= 5 and w not in _STOPWORDS}
-    names = _procedure_names()
-    found = tuple(n for n in names if n != WELCOME and wanted & _words_of(n))
-    if not found:
-        return names
-    return tuple(n for n in names if n == WELCOME or n in found)
+def _top_procedures(text: str) -> tuple[str, ...]:
+    """bienvenida.md más los `TOP_PROCEDURES` procedimientos que mejor coinciden con la
+    conversación según BM25 (sin tildes ni plural): con ellos el modelo confirma que
+    lo que se dijo no está escrito. Si ninguno comparte una palabra, solo
+    bienvenida.md: un procedimiento que no nombra nada de la frase no la describe."""
+    query = set(_terms(text))
+    counts, _, _ = _bm25_index()
+    scores = {name: _bm25(query, name) for name in counts}
+    best = sorted((n for n in scores if scores[n] > 0), key=lambda n: -scores[n])
+    chosen = set(best[:TOP_PROCEDURES])
+    # En el orden del corpus, como siempre
+    return tuple(n for n in _procedure_names() if n == WELCOME or n in chosen)
 
 
 # recorrido: extraccion
@@ -270,12 +308,12 @@ def _extract(
     # los modelos chicos (qwen2.5 7B en Ollama) inventan sus propios argumentos.
     # El organigrama y los procedimientos van con el prompt: sin verlos, el modelo
     # no puede saber qué relaciones ya están escritas y tiene que descartar. De los
-    # procedimientos, primero un grep: solo los que nombran algo de la conversación;
-    # si no encuentra nada, todos.
+    # procedimientos, solo los que mejor coinciden con la conversación (BM25), más
+    # bienvenida.md: mandarlos todos no entra en el contexto de los modelos chicos.
     system = (
         f"{load_prompt(EXTRACTION_PROMPT)}\n"
         f"<organigrama>\n{_org_chart()}\n</organigrama>\n"
-        f"<procedimientos>\n{read_documents(_grep_procedures(text))}\n</procedimientos>"
+        f"<procedimientos>\n{read_documents(_top_procedures(text))}\n</procedimientos>"
     )
     # Si la respuesta no entra en el tope de salida, se reintenta con más lugar
     output = invoke_structured(model, _SCHEMA, [SystemMessage(system), HumanMessage(text)])
