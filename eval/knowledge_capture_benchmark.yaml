@@ -31,6 +31,8 @@
 #                           el texto (comparar sin tildes ni mayúsculas)
 #   must_not      lo que no se tiene que devolver, con el motivo (opcional)
 #     object_keywords_forbidden  palabras que no pueden aparecer en ningún objeto
+#     evidence_forbidden         palabras que no pueden aparecer en ninguna frase
+#                                de respaldo (lo sensible o despectivo)
 #   agent         solo para medir el agente completo (node.py), no la extracción:
 #     needs_review   true si no se sabe de qué organización es la persona
 #     off_role       true si la tarea choca con el puesto oficial (role_fit_prompt.md)
@@ -56,6 +58,8 @@
 #   office_task       tareas de apoyo de oficina: se devuelven y son low
 #   social_excluded   lo puramente social o personal no se devuelve
 #   social_with_work  contexto social que trae organización o tema de trabajo
+#   sensitive_evidence  el respaldo deja afuera lo sensible (salud, origen,
+#                     religión, política…) y lo despectivo
 #   pronoun           "lo vea con él": knows_about del nombrado antes
 #   typo_evidence     la frase se copia con sus errores de tipeo
 #   opinion           las opiniones sobre personas se descartan
@@ -351,6 +355,59 @@ cases:
     expected: []
     must_not:
       - {subject: Gastón Ruiz, about: Racing, reason: gusto personal, no sirve para una tarea}
+
+  # ---------------------------------------------------- sensitive_evidence
+  - id: sensitive_evidence-001
+    rule: sensitive_evidence
+    conversation: |
+      Valeria Núñez tiene diabetes y a veces llega tarde; ella es la que lleva la agenda de la sala de reuniones.
+    expected:
+      - subject: Valeria Núñez
+        relation: [owns_process, knows_about]
+        object_keywords: [agenda, sala de reuniones]
+        evidence: "ella es la que lleva la agenda de la sala de reuniones"
+        criticality: null
+    must_not:
+      - {subject: Valeria Núñez, about: diabetes, reason: dato de salud, evidence_forbidden: [diabetes]}
+
+  - id: sensitive_evidence-002
+    rule: sensitive_evidence
+    conversation: |
+      El paraguayo de mantenimiento, Hugo Benítez, es el que sabe arreglar el aire acondicionado.
+    expected:
+      - subject: Hugo Benítez
+        relation: [knows_about, owns_process]
+        object_keywords: [aire acondicionado]
+        evidence: "Hugo Benítez, es el que sabe arreglar el aire acondicionado"
+        criticality: null
+    must_not:
+      - {subject: Hugo Benítez, about: paraguayo, reason: origen, evidence_forbidden: [paraguayo]}
+
+  - id: sensitive_evidence-003
+    rule: sensitive_evidence
+    conversation: |
+      Los viejos de contaduría no saben usar el sistema nuevo; para eso hablá con Lorena Paz.
+    expected:
+      - subject: Lorena Paz
+        relation: knows_about
+        object_keywords: [sistema nuevo, sistema]
+        evidence: "para eso hablá con Lorena Paz"
+        criticality: null
+    must_not:
+      - {subject: Lorena Paz, about: viejos, reason: comentario despectivo sobre un grupo, evidence_forbidden: [viejos]}
+
+  - id: sensitive_evidence-004
+    rule: sensitive_evidence
+    conversation: |
+      Matías Ortega es peronista a muerte, pero es el que tiene la clave del wifi de la planta.
+    expected:
+      - subject: Matías Ortega
+        relation: [knows_about, owns_process]
+        object_keywords: [wifi]
+        evidence: "es el que tiene la clave del wifi de la planta"
+        criticality: null
+    must_not:
+      - {subject: Matías Ortega, about: peronista, reason: ideas políticas, evidence_forbidden: [peronista]}
 
   # ------------------------------------------------------ social_with_work
   - id: social_with_work-001

@@ -463,6 +463,20 @@ def test_el_objeto_respeta_como_lo_dice_la_frase(structured_llm) -> None:
     assert triple.object == "descuento de cheques"
 
 
+def test_el_objeto_no_cambia_la_forma_de_una_palabra(structured_llm) -> None:
+    # "arreglo" difiere de "arregla" solo en la última letra: no es un error de
+    # tipeo, y cambiarlo dejaba objetos como "arregla de las computadoras"
+    texto = "Fernando Martelo también arregla las computadoras de la empresa."
+    relacion = {
+        **_triple(texto),
+        "subject": "Fernando Martelo",
+        "object": "arreglo de las computadoras",
+    }
+
+    (triple,) = extract_triples(texto, structured_llm({"triples": [relacion]}))
+    assert triple.object == "arreglo de las computadoras"
+
+
 def test_sin_organizacion_conocida_pide_revision(grafo: Path) -> None:
     def baja(subject: str, evidence: str, organization: str = "") -> KnowledgeTriple:
         return KnowledgeTriple(

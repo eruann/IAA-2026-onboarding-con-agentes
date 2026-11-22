@@ -402,8 +402,10 @@ def _inferred(items: list, text: str, said: list[KnowledgeTriple]) -> list[Knowl
 def _as_said(text: str, evidence: str) -> str:
     """Las palabras de `text` como las dice la frase: el modelo a veces corrige un
     nombre que no conoce ("banco micro" -> "banco macro"). Una palabra que no está en
-    la frase y difiere en una sola letra de una que sí, se cambia por esa. Las cortas
-    ("la", "le") y lo que el modelo resumió con otras palabras quedan como vinieron."""
+    la frase y difiere en una sola letra de una que sí, se cambia por esa. Si esa letra
+    es la última, no: es otra forma de la misma palabra ("arreglo" de "arregla"), no
+    un error. Las cortas ("la", "le") y lo que el modelo resumió con otras palabras
+    quedan como vinieron."""
     said = {_plain(w): w for w in re.findall(r"[^\W\d_]+", evidence)}
 
     def fix(match: re.Match) -> str:
@@ -414,6 +416,7 @@ def _as_said(text: str, evidence: str) -> str:
             w
             for plain, w in said.items()
             if len(plain) == len(word)
+            and plain[-1] == word[-1]
             and sum(a != b for a, b in zip(plain, word, strict=True)) == 1
         ]
         return close[0] if len(close) == 1 else match.group()

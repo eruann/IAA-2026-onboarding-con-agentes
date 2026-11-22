@@ -40,13 +40,26 @@ Reglas:
 - Si la frase indica a quién recurrir ("lo vea con él", "consultale a ella",
   "cualquier cosa, hablá con él") y el pronombre se refiere a una persona
   nombrada antes en la misma frase, es una relación `knows_about` de esa persona
-  con el tema por el que hay que recurrir a ella. El respaldo es la frase entera.
+  con el tema por el que hay que recurrir a ella. El respaldo es la frase entera,
+  salvo que traiga algo de lo que no va en el respaldo (ver la regla siguiente).
   Ejemplo: en "me presentaron a Diego Fernandes del Banco Micro y me indicaron que
   cualquier inconvenente que tenga lo vea con él", va `Diego Fernandes — sabe de —
   inconvenientes con el Banco Micro`, además de que pertenece al Banco Micro.
 - Guardá la frase textual que respalda cada relación, copiada letra por letra,
   con sus errores de tipeo: si dice "inconvenente", es "inconvenente", no
   "inconveniente". Una frase corregida no coincide con el texto y se descarta.
+- El respaldo lo lee quien revisa el grafo: si la oración trae, además del dato
+  de trabajo, algo sensible de una persona (salud, embarazo, religión,
+  orientación sexual, nacionalidad u origen, ideas políticas) o un comentario
+  despectivo sobre alguien o sobre un grupo, copiá solo el pedazo que sostiene
+  el dato de trabajo, sin eso. Sigue siendo letra por letra, solo que más
+  corto. Si el pedazo nombra a la persona con "ella" o "él", está bien: el
+  nombre ya va en el sujeto. Ejemplos: en "Sofía Medina está embarazada y se va
+  de licencia en marzo; ella lleva las conciliaciones bancarias", el respaldo
+  es "ella lleva las conciliaciones bancarias"; en "El boliviano de depósito,
+  Ramiro Quispe, es el que maneja el autoelevador", es "Ramiro Quispe, es el
+  que maneja el autoelevador". Un contexto social común (un almuerzo, un café)
+  no es sensible: ese respaldo queda entero.
 - Si algo es una opinión sobre una persona ("es un desastre"), descartalo: el
   grafo registra conocimiento, no juicios.
 - Si no hay nada que extraer, devolvé una lista vacía.
