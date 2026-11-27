@@ -17,6 +17,7 @@ from nicegui import run, ui
 from onboarding.agents.diagram import knowledge_used_by, load_lineage
 from onboarding.config import get_settings
 from onboarding.llm import model_catalog
+from onboarding.ui import MOUNT_PATH
 from onboarding.ui import prefs as browser_prefs
 from onboarding.ui.access import has_test_access, workshops_button
 from onboarding.ui.chat import chat
@@ -230,7 +231,9 @@ def _embed(embed: Embed) -> None:
                     f"const f = document.getElementById('c{frame.id}'); f.src = f.src"
                 ),
             ).props("outline").classes("boton-borde")
-            ui.link("Abrir en otra pestaña", embed.path, new_tab=True)
+            # ui.link le suma /ui a toda ruta que empieza con "/": si ya lo trae
+            # (la página del grafo), se lo sacamos para que no quede /ui/ui/...
+            ui.link("Abrir en otra pestaña", embed.path.removeprefix(MOUNT_PATH), new_tab=True)
 
 
 # recorrido: pagina-talleres
