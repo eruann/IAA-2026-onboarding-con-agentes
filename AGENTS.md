@@ -213,7 +213,7 @@ parte de un archivo es de cada cosa, conviene separarlo en dos archivos.
 ## Talleres (interfaz `/ui/talleres`)
 
 La interfaz (`/ui/`) arranca en una **entrada**: se elige una persona de la tabla
-`people` y se va a la pantalla del Empleado o, con el tilde "Entrar como jefe", a
+`people` y se va a la pantalla del Empleado o, si sus datos la identifican como jefe, a
 la del Jefe (producto, [ADR 0010](docs/adr/0010-entrada-por-persona.md)). Aparte,
 el botón **Talleres (Test)**: directo en dev; en prod pide `ADMIN_PASSWORD`, y
 sin ella los talleres quedan desactivados.

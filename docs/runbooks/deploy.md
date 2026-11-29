@@ -108,6 +108,11 @@ Si `/health/db` da 503, el problema está en la `DATABASE_URL` o en que falta
 python -m onboarding.seed
 ```
 
+Volvé a correrlo cada vez que cambie `data/people.yaml` o una migración sume
+columnas que salen de ahí. Por ejemplo, la migración `0004` agrega quién es jefe
+y de quién: hasta que corrés el seed, todos quedan como no jefes y nadie entra a
+la pantalla del Jefe.
+
 ## 4. Slack: el bot
 
 <https://api.slack.com/apps>

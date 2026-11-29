@@ -103,9 +103,8 @@ class ManagerBoard:
     newcomers: list[PersonCard]
 
 
-# TODO(experiencia): solo el equipo de este jefe (falta saber quién es jefe de quién).
 def manager_board(session: Session | None = None, manager_key: str | None = None) -> ManagerBoard:
-    """Misiones pendientes e ingresantes; opcionalmente limita al equipo del jefe."""
+    """Misiones pendientes e ingresantes; opcionalmente limita a todo el equipo del jefe."""
     with session_scope(session) as db_session:
         team_keys = None
         if manager_key is not None:

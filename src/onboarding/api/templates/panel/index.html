@@ -34,6 +34,8 @@
           <li>{{ person.name }} — {{ person.role }}, {{ person.area }}</li>
         {% endfor %}
       </ul>
+    {% elif for_team %}
+      <p class="empty">Tu equipo todavía no tiene ingresantes.</p>
     {% else %}
       <p class="empty">Todavía no hay datos. Cargalos con el seed.</p>
     {% endif %}

@@ -24,10 +24,12 @@ DbSession = Annotated[Session, Depends(get_session)]
 
 @router.get("/panel", response_class=HTMLResponse)
 # recorrido: panel-jefe
-def panel_home(request: Request, session: DbSession) -> HTMLResponse:
+def panel_home(
+    request: Request, session: DbSession, manager_key: str | None = None
+) -> HTMLResponse:
     # Primero lo que el jefe tiene que mover (evidencia entregada), después lo que
     # el ingresante todavía no hizo (ver game.manager_board)
-    board = manager_board(session)
+    board = manager_board(session, manager_key=manager_key)
     pending = [
         {"person": item.person, "quest": item.quest, "status": STATUS_LABELS[item.status]}
         for item in board.pending
@@ -35,5 +37,10 @@ def panel_home(request: Request, session: DbSession) -> HTMLResponse:
     return templates.TemplateResponse(
         request=request,
         name="panel/index.html",
-        context={"pending": pending, "people": board.newcomers},
+        # Con jefe, la lista vacía es "tu equipo no tiene ingresantes", no "falta el seed"
+        context={
+            "pending": pending,
+            "people": board.newcomers,
+            "for_team": manager_key is not None,
+        },
     )

@@ -7,39 +7,203 @@
   area: Operaciones
   role: Analista de operaciones
   is_newcomer: true
+  manager_key: jefe-operaciones
 
-- key: jefe-operaciones
-  name: Marcela Duarte
-  area: Operaciones
-  role: Jefa de Operaciones
+- key: veronica-salgado
+  name: Verónica Salgado
+  area: Dirección General
+  role: Directora General
   is_newcomer: false
-
-- key: referente-logistica
-  name: Pablo Sosa
-  area: Logística
-  role: Referente de Logística
-  is_newcomer: false
-
-- key: jefe-compras
-  name: Diego Fernández
-  area: Compras
-  role: Jefe de Compras
-  is_newcomer: false
-
-- key: referente-sistemas
-  name: Lucía Paredes
-  area: Sistemas
-  role: Referente de Mesa de Ayuda y Sistemas
-  is_newcomer: false
-
-- key: jefa-rrhh
-  name: Romina Castro
-  area: Recursos Humanos
-  role: Jefa de Recursos Humanos
-  is_newcomer: false
+  is_manager: true
 
 - key: gerente-general
   name: Martín Ibarra
   area: Gerencia General
   role: Gerente General
   is_newcomer: false
+  is_manager: true
+  manager_key: veronica-salgado
+
+- key: lorena-quiroga
+  name: Lorena Quiroga
+  area: Dirección Técnica
+  role: Directora Técnica
+  is_newcomer: false
+  is_manager: true
+  manager_key: veronica-salgado
+
+- key: martin-beltran
+  name: Martín Beltrán
+  area: Dirección Técnica
+  role: Director Técnico suplente
+  is_newcomer: false
+  is_manager: true
+  manager_key: veronica-salgado
+
+- key: ignacio-pereyra
+  name: Ignacio Pereyra
+  area: Calidad
+  role: Gerente de Aseguramiento de Calidad
+  is_newcomer: false
+  is_manager: true
+  manager_key: gerente-general
+
+- key: rocio-miranda
+  name: Rocío Miranda
+  area: Calidad
+  role: Jefa de Control de Calidad y Validaciones
+  is_newcomer: false
+  is_manager: true
+  manager_key: ignacio-pereyra
+
+- key: julian-rearte
+  name: Julián Rearte
+  area: Calidad
+  role: Analista de QA Sr.
+  is_newcomer: false
+  manager_key: ignacio-pereyra
+
+- key: carla-bianchi
+  name: Carla Bianchi
+  area: Calidad
+  role: Responsable de Trazabilidad ANMAT
+  is_newcomer: false
+  manager_key: ignacio-pereyra
+
+- key: pablo-dominguez
+  name: Pablo Domínguez
+  area: Operaciones
+  role: Gerente de Operaciones
+  is_newcomer: false
+  is_manager: true
+  manager_key: gerente-general
+
+- key: jefe-operaciones
+  name: Marcela Duarte
+  area: Operaciones
+  role: Jefa de Operaciones
+  is_newcomer: false
+  is_manager: true
+  manager_key: pablo-dominguez
+
+- key: sergio-arriaga
+  name: Sergio Arriaga
+  area: Operaciones
+  role: Jefe de Depósito Sarandí
+  is_newcomer: false
+  is_manager: true
+  manager_key: pablo-dominguez
+
+- key: daniela-foglia
+  name: Daniela Foglia
+  area: Operaciones
+  role: Supervisora de Cámaras Frías
+  is_newcomer: false
+  is_manager: true
+  manager_key: sergio-arriaga
+
+- key: gaston-ruiz
+  name: Gastón Ruiz
+  area: Operaciones
+  role: Referente de Seguridad e Higiene
+  is_newcomer: false
+  manager_key: pablo-dominguez
+
+- key: hernan-ledesma
+  name: Hernán Ledesma
+  area: Logística
+  role: Jefe de Transporte y Distribución
+  is_newcomer: false
+  is_manager: true
+  manager_key: pablo-dominguez
+
+- key: referente-logistica
+  name: Pablo Sosa
+  area: Logística
+  role: Referente de Logística
+  is_newcomer: false
+  manager_key: hernan-ledesma
+
+- key: silvina-ortega
+  name: Silvina Ortega
+  area: Compras
+  role: Responsable de Compras y Administración
+  is_newcomer: false
+  is_manager: true
+  manager_key: gerente-general
+
+- key: jefe-compras
+  name: Diego Fernández
+  area: Compras
+  role: Jefe de Compras
+  is_newcomer: false
+  is_manager: true
+  manager_key: silvina-ortega
+
+- key: nahuel-ferreyra
+  name: Nahuel Ferreyra
+  area: Sistemas
+  role: Jefe de Sistemas
+  is_newcomer: false
+  is_manager: true
+  manager_key: gerente-general
+
+- key: referente-sistemas
+  name: Lucía Paredes
+  area: Sistemas
+  role: Referente de Mesa de Ayuda y Sistemas
+  is_newcomer: false
+  manager_key: nahuel-ferreyra
+
+- key: mariana-costas
+  name: Mariana Costas
+  area: Recursos Humanos
+  role: Responsable de People
+  is_newcomer: false
+  is_manager: true
+  manager_key: gerente-general
+
+- key: jefa-rrhh
+  name: Romina Castro
+  area: Recursos Humanos
+  role: Jefa de Recursos Humanos
+  is_newcomer: false
+  is_manager: true
+  manager_key: mariana-costas
+
+- key: alejandro-benitez
+  name: Alejandro Benítez
+  area: Finanzas
+  role: Gerente Financiero
+  is_newcomer: false
+  is_manager: true
+  manager_key: gerente-general
+
+- key: federico-medina
+  name: Federico Medina
+  area: Finanzas
+  role: Jefe de Tesorería
+  is_newcomer: false
+  is_manager: true
+  manager_key: alejandro-benitez
+
+- key: valeria-acosta
+  name: Valeria Acosta
+  area: Finanzas
+  role: Analista de Tesorería
+  is_newcomer: false
+  manager_key: federico-medina
+
+- key: tomas-gimenez
+  name: Tomás Giménez
+  area: Finanzas
+  role: Asistente de Tesorería
+  is_newcomer: false
+  manager_key: federico-medina
+
+- key: natalia-herrera
+  name: Natalia Herrera
+  area: Finanzas
+  role: Responsable de Impuestos
+  is_newcomer: false
+  manager_key: alejandro-benitez

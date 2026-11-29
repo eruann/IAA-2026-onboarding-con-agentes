@@ -1,7 +1,4 @@
-from pathlib import Path
-
 import pytest
-import yaml
 from sqlalchemy.orm import Session
 
 from onboarding.game.models import Person
@@ -59,13 +56,6 @@ MANAGER_DATA = [
 ]
 
 
-def _use_people_yaml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, people: list[dict]) -> None:
-    (tmp_path / "people.yaml").write_text(
-        yaml.safe_dump(people, allow_unicode=True), encoding="utf-8"
-    )
-    monkeypatch.setattr("onboarding.paths.DATA_DIR", tmp_path)
-
-
 def _person_rows(people: list[dict]) -> list[Person]:
     return [
         Person(
@@ -74,6 +64,8 @@ def _person_rows(people: list[dict]) -> list[Person]:
             role=person["role"],
             area=person["area"],
             is_newcomer=person["is_newcomer"],
+            is_manager=person.get("is_manager", False),
+            manager_key=person.get("manager_key"),
         )
         for person in people
     ]
@@ -104,9 +96,8 @@ def test_la_tarjeta_de_una_persona_tiene_lo_que_muestra_la_interfaz() -> None:
 
 @pytest.mark.db
 def test_devuelve_los_ingresantes_del_jefe(
-    db_session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    db_session: Session,
 ) -> None:
-    _use_people_yaml(tmp_path, monkeypatch, MANAGER_DATA)
     db_session.add_all(_person_rows(MANAGER_DATA))
     db_session.flush()
 
@@ -116,10 +107,44 @@ def test_devuelve_los_ingresantes_del_jefe(
 
 
 @pytest.mark.db
+def test_incluye_los_reportes_indirectos_del_jefe(db_session: Session) -> None:
+    manager = Person(
+        key="t-manager-root",
+        name="Gerente",
+        role="Gerente",
+        area="X",
+        is_newcomer=False,
+        is_manager=True,
+    )
+    middle_manager = Person(
+        key="t-manager-middle",
+        name="Jefa intermedia",
+        role="Jefa",
+        area="X",
+        is_newcomer=False,
+        is_manager=True,
+        manager_key="t-manager-root",
+    )
+    newcomer = Person(
+        key="t-new-indirect",
+        name="Ingresante indirecta",
+        role="Analista",
+        area="X",
+        is_newcomer=True,
+        manager_key="t-manager-middle",
+    )
+    db_session.add_all([manager, middle_manager, newcomer])
+    db_session.flush()
+
+    team = team_for_manager("t-manager-root", db_session)
+
+    assert {person.key for person in team} == {"t-manager-middle", "t-new-indirect"}
+
+
+@pytest.mark.db
 def test_jefe_sin_equipo_devuelve_lista_vacia(
-    db_session: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    db_session: Session,
 ) -> None:
-    _use_people_yaml(tmp_path, monkeypatch, MANAGER_DATA)
     db_session.add_all(_person_rows(MANAGER_DATA))
     db_session.flush()
 
@@ -130,11 +155,8 @@ def test_jefe_sin_equipo_devuelve_lista_vacia(
 @pytest.mark.parametrize("manager_key", ["no-existe", "t-not-manager"])
 def test_clave_inexistente_o_de_no_jefe_devuelve_lista_vacia(
     db_session: Session,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     manager_key: str,
 ) -> None:
-    _use_people_yaml(tmp_path, monkeypatch, MANAGER_DATA)
     db_session.add_all(_person_rows(MANAGER_DATA))
     db_session.flush()
 

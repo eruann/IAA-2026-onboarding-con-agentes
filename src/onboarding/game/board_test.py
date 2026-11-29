@@ -1,19 +1,9 @@
-from pathlib import Path
-
 import pytest
-import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from onboarding.game.board import employee_board, manager_board
 from onboarding.game.models import Person, QuestAssignment, QuestRow, Redemption
-
-
-def _use_people_yaml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, people: list[dict]) -> None:
-    (tmp_path / "people.yaml").write_text(
-        yaml.safe_dump(people, allow_unicode=True), encoding="utf-8"
-    )
-    monkeypatch.setattr("onboarding.paths.DATA_DIR", tmp_path)
 
 
 def _quest(key: str, points: int) -> QuestRow:
@@ -61,8 +51,6 @@ def test_una_persona_sin_misiones_tiene_el_tablero_vacio(db_session: Session) ->
 @pytest.mark.db
 def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
     db_session: Session,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     people_data = [
         {
@@ -72,6 +60,7 @@ def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
             "area": "X",
             "is_newcomer": False,
             "is_manager": True,
+            "manager_key": None,
         },
         {
             "key": "t-manager-b",
@@ -80,6 +69,7 @@ def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
             "area": "X",
             "is_newcomer": False,
             "is_manager": True,
+            "manager_key": None,
         },
         {
             "key": "t-new-a1",
@@ -113,7 +103,6 @@ def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
             "is_newcomer": True,
         },
     ]
-    _use_people_yaml(tmp_path, monkeypatch, people_data)
     people = [
         Person(
             key=item["key"],
@@ -121,6 +110,8 @@ def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
             role=item["role"],
             area=item["area"],
             is_newcomer=item["is_newcomer"],
+            is_manager=item.get("is_manager", False),
+            manager_key=item.get("manager_key"),
         )
         for item in people_data
     ]
@@ -149,6 +140,45 @@ def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
     assert {person.key for person in board_b.newcomers} == {"t-new-b1"}
     assert [item.person for item in board_b.pending] == ["Ingresante B1"]
     assert board_invalid.newcomers == [] and board_invalid.pending == []
+
+
+@pytest.mark.db
+def test_el_tablero_del_gerente_incluye_ingresantes_de_sus_jefes(db_session: Session) -> None:
+    manager = Person(
+        key="t-manager-root",
+        name="Gerente",
+        role="Gerente",
+        area="X",
+        is_newcomer=False,
+        is_manager=True,
+    )
+    team_manager = Person(
+        key="t-manager-team",
+        name="Jefa de Operaciones",
+        role="Jefa",
+        area="X",
+        is_newcomer=False,
+        is_manager=True,
+        manager_key="t-manager-root",
+    )
+    newcomer = Person(
+        key="t-new-indirect",
+        name="Ana",
+        role="Analista",
+        area="X",
+        is_newcomer=True,
+        manager_key="t-manager-team",
+    )
+    quest = _quest("t-mission-indirect", 10)
+    db_session.add_all([manager, team_manager, newcomer, quest])
+    db_session.flush()
+    db_session.add(QuestAssignment(person_id=newcomer.id, quest_id=quest.id, status="submitted"))
+    db_session.flush()
+
+    board = manager_board(db_session, manager_key="t-manager-root")
+
+    assert [person.key for person in board.newcomers] == ["t-new-indirect"]
+    assert [item.person for item in board.pending] == ["Ana"]
 
 
 @pytest.mark.db
