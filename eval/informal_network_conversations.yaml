@@ -1,0 +1,871 @@
+# Conversaciones de prueba para medir la cobertura de la red informal contra
+# eval/informal_network_ground_truth.yaml: charlas de Slack de los primeros meses de
+# Ana Ruiz, Analista de Operaciones, y algunos hilos sin ella. Se le pasan al agente
+# extract_knowledge en orden, una por vez, sobre un grafo vacío.
+#
+# SIN REVISAR. Las escribió openai/gpt-6.2-sol (2026-11-28) junto con el grafo
+# esperado (ver su encabezado). c01 a c20 dicen cada dato de forma explícita; de c21
+# en adelante el dato aparece al pasar, en medio de la charla.
+#
+# Ninguna termina en "?": el agente toma como pregunta un texto que termina así y no
+# lo lee. Un mensaje por línea: `Nombre Apellido: texto`.
+
+conversations:
+  - id: c01
+    day: 1
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Buen día, ya estoy arriba y arranco con la recorrida.
+      Pablo Domínguez: Bienvenida, Ana. Ana Ruiz reporta directo a Marcela Duarte.
+      Ana Ruiz: Gracias. Marcela Duarte me presentó a Lucía Paredes en la recorrida de ingreso.
+      Marcela Duarte: Dale, después seguimos con la segunda parte.
+  - id: c02
+    day: 1
+    where: "DM"
+    text: |
+      Ana Ruiz: Recién probé la sala chica y se escuchaba todo doble.
+      Marcela Duarte: Lucía Paredes sabe cómo sacar el eco de la sala chica cuando hay gente conectada de afuera.
+      Marcela Duarte: Nahuel Ferreyra es un plomo.
+      Ana Ruiz: Ah, listo, la próxima no pierdo diez minutos probando.
+  - id: c03
+    day: 2
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Hoy vi humedad en la puerta de C2 y me quedé con la duda de qué estaba mirando.
+      Gastón Ruiz: Antes de bajar, recordá esto: no se puede comer en zona operativa.
+      Sergio Arriaga: Daniela Foglia es la única que sabe distinguir la condensación del burlete de C2 que avisa de un problema de frío antes de la alarma.
+      Ana Ruiz: Dale, anotado para la próxima recorrida.
+  - id: c04
+    day: 3
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Estoy repasando el lío de ayer con las llegadas al mismo tiempo.
+      Marcela Duarte: Arriaga sabe cómo ordenar la fila de camiones refrigerados cuando se pisan dos turnos de descarga y corremos riesgo de dejar mercadería esperando afuera de cámara.
+      Marcela Duarte: Daniela Foglia trabaja con Rocío Miranda para encontrar ventanas de mantenimiento no urgente sin tener que reprogramar turnos.
+      Ana Ruiz: Bien, eran dos problemas distintos y los había mezclado.
+  - id: c05
+    day: 4
+    where: "DM"
+    text: |
+      Marcela Duarte: Vi que llegaste al taller al final.
+      Ana Ruiz: Sí, entré justito. Silvina Ortega me presentó a Elena Funes de Banco Estuario en la pausa del taller.
+      Marcela Duarte: Buenísimo, pensé que ya se habían ido.
+  - id: c06
+    day: 4
+    where: "DM"
+    text: |
+      Valeria Acosta: Dejo separado lo de las firmas de lo de los cargos, así no se mezclan.
+      Tomás Giménez: Elena Funes sabe cómo destrabar un pago cuando siguen figurando firmas que el banco ya dio de baja.
+      Valeria Acosta: Federico sabe detectar cuándo el banco cobró dos veces la misma comisión de descubierto pero la mostró con dos nombres distintos en el extracto.
+      Tomás Giménez: Perfecto, ahí entendí por qué eran dos casos.
+  - id: c07
+    day: 5
+    where: "DM"
+    text: |
+      Ana Ruiz: Me quedaron dos nombres casi iguales en el recuento, no sé si son el mismo cliente.
+      Marcela Duarte: Valeria Acosta trabaja con Carla Bianchi para emparejar nombres comerciales en el recuento mensual de clientes y no contar dos veces al mismo.
+      Ana Ruiz: Buenísimo, separo esos dos del resto por ahora.
+  - id: c08
+    day: 5
+    where: "DM"
+    text: |
+      Ana Ruiz: Se escucha un chirrido tremendo cada vez que corren la división de la sala.
+      Lucía Paredes: Para sacar el ruido de arrastre de los paneles de la sala de capacitación, preguntale a Gastón Ruiz.
+      Lucía Paredes: Con Gastón Ruiz juego al pádel los sábados.
+      Ana Ruiz: Jaja, dale, me guardo el dato de los paneles.
+  - id: c09
+    day: 6
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Carla Bianchi me presentó a Hernán Ledesma durante la recorrida por el playón.
+      Marcela Duarte: Buenísimo. Hernán Ledesma sabe cómo reconstruir la constancia de custodia de una carga refrigerada si hubo un relevo de chofer a mitad de viaje y quedaron dos constancias parciales.
+      Ana Ruiz: Ahí entendí lo que querían decir con que cada papel cubría solo un tramo.
+      Marcela Duarte: Sí, eran dos tramos del mismo viaje.
+  - id: c10
+    day: 7
+    where: "DM"
+    text: |
+      Ana Ruiz: En el ejemplo de la recorrida, el número del separador de la caja nueva no coincidía con el de la anterior.
+      Rocío Miranda: Belén Vallejos es de Cajas Orilla. Belén Vallejos sabe confirmar si un cambio de referencia comercial corresponde al mismo separador validado o si también cambió la pieza.
+      Rocío Miranda: Silvina Ortega sabe dónde recuperar las fichas de separadores discontinuados cuando hace falta comprobar qué pieza se usó en la configuración validada.
+      Ana Ruiz: Perfecto, entonces no era lo mismo mirar la caja nueva que probar qué había en la anterior.
+  - id: c11
+    day: 8
+    where: "DM"
+    text: |
+      Ana Ruiz: Che, encontré vacío el frasco de la cocina.
+      Lucía Paredes: Antes Marcela Duarte se encargaba de la reposición de café; ahora Romina Castro se encarga de la reposición de café.
+      Ana Ruiz: Dale, le aviso.
+  - id: c12
+    day: 8
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Estoy con los carteles y el horario de los contratistas, las dos cosas sueltas.
+      Lucía Paredes: Pablo Sosa sabe cómo hacer para que no salgan cortados los bordes de los carteles de sala.
+      Marcela Duarte: Gastón Ruiz trabaja con Lucía Paredes para hacer coincidir las tandas de inducción con la llegada de los contratistas y evitar que tengan que volver otro día.
+      Ana Ruiz: Joya, ahora sé por dónde arrancar con cada cosa.
+  - id: c13
+    day: 9
+    where: "DM"
+    text: |
+      Ana Ruiz: En el listado de la visita hay dos personas con el mismo nombre, no quiero mandarles el aviso cruzado.
+      Romina Castro: Mariana Costas tiene migrañas crónicas; ella sabe distinguir a los homónimos en las listas de visita de auditoría cuando vienen sin el nombre de la empresa.
+      Ana Ruiz: Dale, le paso solo las dos filas que me generan duda.
+  - id: c14
+    day: 10
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Estuve mirando un caso viejo y hay seriales que no me cierran con el acta del cliente.
+      Lorena Quiroga: Carla Bianchi sabe detectar los prefijos que agrega el cliente a los seriales en sus actas de trazabilidad, para que no quede una unidad sin identificar.
+      Lorena Quiroga: Hernán Ledesma trabaja con Carla Bianchi para cotejar la identificación de los bultos cuando un cliente devuelve mercadería con referencias viejas.
+      Ana Ruiz: Clarísimo, no voy a dar por hecho que las dos diferencias vienen de lo mismo.
+  - id: c15
+    day: 11
+    where: "DM"
+    text: |
+      Ana Ruiz: Para la charla de mañana me falta la sala y me quedó colgado el ejemplo de las dos retenciones.
+      Valeria Acosta: Tomás Giménez se encarga de la reserva de salas compartidas.
+      Valeria Acosta: Natalia Herrera sabe distinguir las retenciones provinciales duplicadas que aparecen con dos jurisdicciones después de un cambio de domicilio fiscal.
+      Ana Ruiz: Genial, cierro primero lo de la sala.
+  - id: c16
+    day: 12
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Tengo dos apuntes de frío sin cerrar: lo de la puerta de C2 y lo de una hora que falta en un papel del transportista.
+      Sergio Arriaga: Si aparece condensación en el burlete de C2 y no sabés si el frío está empezando a fallar, consultale a Foglia.
+      Hernán Ledesma: Nahuel Ferreyra sabe distinguir si un salto de hora en las constancias térmicas en papel del transportista es un cambio de huso o un tramo sin registro.
+      Ana Ruiz: Listo, los tenía anotados juntos y no tenían nada que ver.
+  - id: c17
+    day: 13
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Vuelvo a los apuntes de despacho, me faltó anotar lo de los geles y lo de la fila.
+      Daniela Foglia: Rocío sabe reconocer una partida de geles con el rótulo equivocado por el código de fabricación impreso en el embalaje del proveedor.
+      Daniela Foglia: Para reordenar la fila de refrigerados cuando se enciman las descargas sin dejar producto afuera de cámara, recurrí a Sergio Arriaga.
+      Ana Ruiz: Ahí va, ahora sí me quedó anotado.
+  - id: c18
+    day: 14
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Me quedaron dos ejemplos del repaso, el del nombre viejo del cliente y el de los seriales distintos.
+      Rocío Miranda: Lorena Quiroga sabe cómo recuperar los anexos de estabilidad ya firmados cuando el cliente cambia de razón social y el historial anterior no aparece.
+      Rocío Miranda: Si los seriales no coinciden por prefijos del cliente en las actas de trazabilidad, Carla Bianchi sabe distinguir qué parte corresponde al serial original.
+      Ana Ruiz: Perfecto, los dejo en renglones separados.
+  - id: c19
+    day: 14
+    where: "DM"
+    text: |
+      Ana Ruiz: Gracias por pasarme lo de vacaciones. De paso, otra vez quedó vacío el frasco.
+      Mariana Costas: Las vacaciones se piden con al menos 15 días de anticipación.
+      Mariana Costas: Romina Castro es la que repone el café de la oficina cuando se termina.
+      Ana Ruiz: Dale, una cosa por vez.
+  - id: c20
+    day: 15
+    where: "DM"
+    text: |
+      Ana Ruiz: Cierro mis notas de estas semanas. Me faltan el caso de las firmas y el de la sala chica.
+      Marcela Duarte: Si un pago queda clavado porque todavía aparecen firmas dadas de baja, el contacto es Elena Funes.
+      Marcela Duarte: Si vuelve el eco en la sala chica, preguntale a Lucía Paredes cómo lo saca.
+      Ana Ruiz: Gracias, ahora sí me quedó todo a mano.
+  - id: c21
+    day: 16
+    where: "DM"
+    text: |
+      Ana Ruiz: Tengo la reunión por el cierre y quedó ese papel sin pedir.
+      Valeria Acosta: Para pedir la constancia de intereses de una cuenta que el banco ya cerró, andá con Benítez, que ya consiguió una.
+      Ana Ruiz: Joya, le escribo antes de que arranque.
+      Valeria Acosta: Y por el eco en la llamada de la sala chica, pedile una mano a Lucía Paredes, que la otra vez lo dejó de diez.
+      Ana Ruiz: Bien, así no cambiamos de sala a último momento.
+  - id: c22
+    day: 16
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: El acta vieja tiene un número que no coincide con el del lote de la carpeta.
+      Lorena Quiroga: Dejale el acta a Martín Beltrán, que sabe cruzar la numeración vieja de las actas de inmovilización con los lotes de hoy.
+      Ana Ruiz: De una, de paso necesito la lista para dejar listo el pase.
+      Lorena Quiroga: Martín Beltrán y Marcela Duarte armaron juntos la lista de pendientes para el pase entre turnos.
+      Lorena Quiroga: Martín Beltrán es el director técnico suplente.
+      Ana Ruiz: Le mando todo junto.
+  - id: c23
+    day: 17
+    where: "DM"
+    text: |
+      Ana Ruiz: Volvió el pedido de la copia certificada, la que tenemos no alcanza.
+      Silvina Ortega: Para recuperar el poder que nos pidió Legales, Verónica Salgado me presentó a Amalia Ríos de Archivo Marea.
+      Silvina Ortega: Si el tomo cambió de número, Amalia Ríos sabe cómo encontrar los poderes igual.
+      Ana Ruiz: Perfecto, le paso el año que figura en la copia.
+  - id: c24
+    day: 17
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Está lloviendo fuerte y hay un refrigerado esperando afuera.
+      Sergio Arriaga: Antes de abrir el camión de frío, llamá a Pablo Domínguez, que reconoce cuándo el drenaje del playón está por desbordar sobre la rampa.
+      Ana Ruiz: Ok, lo dejo cerrado mientras tanto.
+      Sergio Arriaga: Pablo Domínguez y Gastón Ruiz armaron juntos el croquis para orientar a los fleteros nuevos en el playón.
+      Sergio Arriaga: Si hay un accidente en el depósito, avisale a Gastón Ruiz y al jefe de depósito.
+      Ana Ruiz: Dale, por ahora están todos esperando en el camión.
+  - id: c25
+    day: 18
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Me quedaron dos actas con el mismo número y fechas distintas.
+      Rocío Miranda: Pasale las dos a Ignacio Pereyra, que distingue cuáles son de auditorías internas distintas cuando las actas tienen el mismo número.
+      Ana Ruiz: Le mando las dos, no borro nada.
+      Rocío Miranda: Ignacio Pereyra sabe cómo se organiza una auditoría interna.
+      Ana Ruiz: Listo, quedaron las dos en la carpeta.
+  - id: c26
+    day: 18
+    where: "DM"
+    text: |
+      Valeria Acosta: Me figura el importe pero no la hora y todavía no lo conté como disponible.
+      Federico Medina: Si falta la hora de acreditación del rescate parcial, Alejandro Benítez sabe dónde pedir confirmación de que el abono ya quedó disponible.
+      Valeria Acosta: Le paso el comprobante.
+      Federico Medina: Dale, dejalo pendiente hasta tener confirmación.
+  - id: c27
+    day: 19
+    where: "DM"
+    text: |
+      Ana Ruiz: Quedó trabado el paragüero de la entrada de oficinas.
+      Tomás Giménez: Antes las llaves de los paragüeros las manejaba Valeria Acosta, ahora se ocupa Ibarra.
+      Ana Ruiz: Ah con razón, tenía el dato viejo.
+      Tomás Giménez: Sí, mandale un mensaje nomás.
+  - id: c28
+    day: 19
+    where: "DM"
+    text: |
+      Ana Ruiz: Hay un papel nuevo pegado arriba del aviso de la cocina y no se lee nada.
+      Romina Castro: Martín Ibarra y Mariana Costas arman juntos la cartelera de avisos de la cocina.
+      Ana Ruiz: Les aviso, de paso se está terminando lo del frasco.
+      Romina Castro: Si quedan dos saquitos, avisale a Romina Castro, que ella se ocupa de que no falte café.
+      Romina Castro: Jaja me salió hablar en tercera, ya bajo.
+      Ana Ruiz: Dale, todavía queda un poco.
+  - id: c29
+    day: 20
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Me pasaron un plano pero es una copia sin sello.
+      Lorena Quiroga: Los planos sellados de la habilitación quedaron archivados con el domicilio anterior y Verónica Salgado sabe dónde ubicarlos.
+      Ana Ruiz: Ahh, estaba buscando todo por el domicilio actual.
+      Lorena Quiroga: Sí, no mandes esa copia todavía.
+  - id: c30
+    day: 20
+    where: "DM"
+    text: |
+      Lorena Quiroga: No apareció el original para la presentación de mañana.
+      Ignacio Pereyra: Beltrán es el único que sabe qué copia de la constancia de radicación del expediente de habilitación acepta mesa de entradas si falta el original.
+      Lorena Quiroga: Le mando foto de las dos que tenemos.
+      Ignacio Pereyra: Dale, no imprimo nada hasta que confirme.
+  - id: c31
+    day: 21
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Para coordinar las pruebas del equipo nuevo, Ignacio Pereyra me presentó a Rocío Miranda.
+      Marcela Duarte: Bien, dejá las fotos de C2 en otro hilo así no se mezclan.
+      Ana Ruiz: Sí, las saqué recién y quedaron bastante claras.
+      Marcela Duarte: Las gotitas en el burlete de C2 mostraselas a Daniela Foglia, que las sabe leer como aviso de que el frío empieza a fallar.
+      Ana Ruiz: Dale, se las paso ahora.
+  - id: c32
+    day: 21
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Me llegaron dos certificados para el mismo sensor y con la misma fecha.
+      Rocío Miranda: El que contestó es Mauro Tejada de Calibraciones Junco.
+      Rocío Miranda: Si los certificados de calibración tienen la misma fecha, Mauro Tejada te sabe marcar cuál es el rectificado y cuál quedó sin efecto.
+      Ana Ruiz: Le mando los dos adjuntos sin renombrar.
+  - id: c33
+    day: 22
+    where: "DM"
+    text: |
+      Ana Ruiz: La ficha de visitas dice 8 pero arriba del 8 pegaron un 12.
+      Gastón Ruiz: Para los casilleros de visitas, fijate con Lucía Paredes, que se acuerda de qué número viejo corresponde a cada número nuevo.
+      Ana Ruiz: Le escribo, tenemos gente llegando en diez.
+      Gastón Ruiz: Pablo Sosa es un desastre.
+      Ana Ruiz: Ya bajé a recibirlos, los espero en la entrada.
+  - id: c34
+    day: 22
+    where: "DM"
+    text: |
+      Ana Ruiz: Dejaron uno azul al lado de recepción, todavía está mojado.
+      Mariana Costas: Gastón Ruiz se encarga de devolver los paraguas olvidados de la oficina; hoy está con migraña.
+      Ana Ruiz: Bueno, no lo apuro.
+      Mariana Costas: Dale, dejalo abierto un rato así se seca.
+  - id: c35
+    day: 23
+    where: "DM"
+    text: |
+      Tomás Giménez: El total me quedó bastante más alto que el del último día hábil.
+      Federico Medina: Antes de dar por bueno ese total, pasáselo a Valeria Acosta, que detecta cuándo el feriado puente dejó el mismo saldo contado dos veces en la previsión de caja.
+      Tomás Giménez: Ahí le mando el recorte de esos dos días.
+      Federico Medina: El jefe de Tesorería aprueba el cash flow.
+      Tomás Giménez: Dale, no lo doy por cerrado todavía.
+  - id: c36
+    day: 23
+    where: "DM"
+    text: |
+      Ana Ruiz: Me pasaron el certificado con otro número de sensor y todavía no sé si es el mismo.
+      Silvina Ortega: Silvina Ortega trabaja con Mauro Tejada para reconstruir el historial de calibración cuando un sensor cambia de número.
+      Silvina Ortega: Eso puse en el resumen, mandame el número viejo y lo vemos.
+      Valeria Acosta: De mi lado sigue en espera el pago.
+      Silvina Ortega: Si las firmas viejas siguen apareciendo después de la baja y el pago no sale, Elena Funes sabe cómo destrabarlo.
+      Valeria Acosta: Tal cual, me figuran todavía, le escribo.
+  - id: c37
+    day: 24
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Hay un pallet en recepción con la etiqueta colgando de una punta.
+      Daniela Foglia: Si la etiqueta exterior llega medio despegada, Sergio Arriaga sabe dónde encontrar la segunda marca del laboratorio para confirmar qué pallet es sin abrir el bulto.
+      Ana Ruiz: Lo llamo antes de tocar nada.
+      Daniela Foglia: Sí, dejalo como vino.
+  - id: c38
+    day: 25
+    where: "DM"
+    text: |
+      Ana Ruiz: Me reenviaron el pedido de la constancia, dicen que todavía no figura la baja.
+      Valeria Acosta: Si la moratoria ya se pagó pero sigue figurando abierta, Natalia sabe por dónde pedir la constancia de cancelación.
+      Ana Ruiz: Dale, le derivo eso y me queda el tema del cambio de conductor.
+      Valeria Acosta: Para el cambio de conductor con el refrigerado ya cargado, llamalo a Hernán Ledesma, que sabe cómo dejar asentada la custodia.
+      Ana Ruiz: Ah, el sábado vi a Hernán Ledesma en el cine con unos amigos.
+      Valeria Acosta: Bueno, pasale ahora lo del camión que sigue esperando.
+  - id: c39
+    day: 26
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Se siente un zumbido en F1 incluso desde el pasillo.
+      Sergio Arriaga: Para esa vibración de F1 llamá a Daniela Foglia, que distingue desde afuera si viene del ventilador o del compresor.
+      Ana Ruiz: Listo, no entré.
+      Sergio Arriaga: En F1 nunca se entra solo.
+      Ana Ruiz: Y dejé apartadas las cajas que llegaron esta mañana, una suena hueca de un lado.
+      Sergio Arriaga: Antes de usar esas cajas, mostraselas a Rocío Miranda, que reconoce cuando el aislante está despegado aunque por fuera parezcan sanas.
+      Ana Ruiz: Dale, quedan separadas.
+  - id: c40
+    day: 27
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Me da un pendiente de más al sumar los dos turnos.
+      Pablo Sosa: Si la misma tarea quedó con dos números en los partes de turno, pasáselos a Marcela Duarte, que sabe emparejarlos sin contarla dos veces.
+      Ana Ruiz: Se los paso, también hay dos camiones esperando otra vez.
+      Pablo Sosa: Si se vuelve a juntar la fila de refrigerados de los dos turnos, Sergio Arriaga te dice a cuál hacer pasar primero.
+      Ana Ruiz: Dale, confirmo con él antes de avisarles.
+  - id: c41
+    day: 28
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Ojo q hay dos talones con el 018 y son de entregas distintas.
+      Marcela Duarte: Ana Ruiz distingue por el sello del puesto de destino los talones de entrega de carga que salen con folio repetido.
+      Ana Ruiz: Sí, los tengo separados acá.
+      Pablo Sosa: Para ordenar la fila de refrigerados cuando coinciden dos turnos, buscá a Sergio Arriaga, que ayer acomodó el mismo lío.
+      Sergio Arriaga: No se olviden de que el refrigerado no puede quedar más de 30 minutos en recepción.
+      Ana Ruiz: Dale, ya bajo con los papeles.
+  - id: c42
+    day: 28
+    where: "DM"
+    text: |
+      Ana Ruiz: Me devolvieron el pedido por la foto de la chapa, no se ve nada.
+      Silvina Ortega: Diego Fernádez te encuentra la garantía de las niveladoras aunque ya no se lea la chapa de serie.
+      Ana Ruiz: Ah, buenísimo. Se la mando igual.
+      Silvina Ortega: Diego Fernández me reporta directo, así que me va a aparecer el pendiente a mí también.
+      Ana Ruiz: Joya, dejo el asunto como está.
+  - id: c43
+    day: 29
+    where: "DM"
+    text: |
+      Romina Castro: Quedaron dos nombres viejos en las puertas del fondo.
+      Mariana Costas: Ana Ruiz me presentó a Violeta Pastor de Señales Veta en la recorrida por las salas.
+      Mariana Costas: Violeta Pastor mira el canto de las placas de puerta y te dice cuáles se pueden volver a grabar sin que se lea el nombre anterior.
+      Romina Castro: Ah buenísimo, no mando a hacer las dos de una.
+      Mariana Costas: Dejámelas boca abajo en el mueble.
+  - id: c44
+    day: 29
+    where: "DM"
+    text: |
+      Ana Ruiz: Dejé el fibrón arriba, el cajón de abajo no corre más.
+      Romina Castro: Diego Fernández y Gastón Ruiz vienen arreglando juntos los cajones del mueble de la sala de capacitación.
+      Ana Ruiz: Ah de una, pensé que ese ya lo habían dado por perdido.
+      Romina Castro: El traqueteo de los paneles cuando los corrés en la sala de capacitación te lo sabe sacar Gastón Ruiz.
+      Ana Ruiz: Martín Ibarra es re impaciente.
+      Romina Castro: Por mí dejá el fibrón arriba nomás.
+  - id: c45
+    day: 30
+    where: "DM"
+    text: |
+      Sergio Arriaga: De lejos parece sólo una marca, pero no me gusta cómo quedó esa esquina.
+      Marcela Duarte: Ana Ruiz está haciendo tratamiento por asma; ella se da cuenta de cuándo el fleje está cortando el embalaje aunque desde el pasillo parezca intacto.
+      Sergio Arriaga: Le paso la foto de cerca, no sólo la general.
+      Marcela Duarte: Dale, quedó a mano en el hilo.
+  - id: c46
+    day: 30
+    where: "DM"
+    text: |
+      Ana Ruiz: Me piden el firmado, lo que tengo es la propuesta nomás.
+      Silvina Ortega: Diego Fernández es el único que sabe en qué carpeta quedaron los acuerdos firmados de bonificación por volumen de flete.
+      Diego Fernández: Pasame el mes exacto, que hubo dos tandas.
+      Silvina Ortega: Diego Fernández sabe cómo se comparan dos cotizaciones corrientes, pero acá ni estamos discutiendo la oferta.
+      Ana Ruiz: Sí, es el firmado de mayo el que nos falta.
+  - id: c47
+    day: 31
+    where: "DM"
+    text: |
+      Tomás Giménez: Hay dos pilas al lado de la puerta, no sé si las puedo sacar.
+      Valeria Acosta: Ana Ruiz y Natalia Herrera están ordenando juntas el papel de descarte para usarlo de borrador en las salas.
+      Tomás Giménez: Ah, pensé que era para tirar todo.
+      Valeria Acosta: Che, Romina Castro y Mariana Costas son amigas del barrio.
+      Tomás Giménez: Mirá vos. Las pilas las dejo donde están.
+  - id: c48
+    day: 31
+    where: "DM"
+    text: |
+      Ana Ruiz: Me pasaron el extracto pero justo ese renglón viene pelado.
+      Valeria Acosta: Diego Fernández me presentó a Ariel Manso de Banco Tamarindo en la reunión de ayer.
+      Valeria Acosta: Ariel Manso te consigue el comprobante de una transferencia devuelta que quedó sin referencia en el extracto.
+      Ana Ruiz: Perfecto, no sabía si esperar al del mes.
+      Valeria Acosta: No hace falta esperar.
+  - id: c49
+    day: 32
+    where: "DM"
+    text: |
+      Lucía Paredes: Dejaron el adaptador de la grande en el bolsito azul.
+      Mariana Costas: Antes Romina Castro se ocupaba de prestar los adaptadores para las salas de reunión; ahora Ana Ruiz se encarga del préstamo de adaptadores para las salas de reunión.
+      Ana Ruiz: Sí, es el que me faltaba de los dos.
+      Lucía Paredes: Listo, te lo acerco cuando baje.
+  - id: c50
+    day: 32
+    where: "DM"
+    text: |
+      Ana Ruiz: Me aparecen dos renglones de espera para el mismo viaje.
+      Silvina Ortega: Diego Fernández sabe qué dato pedir al transportista para reclamar cuando el recargo por espera viene contado dos veces en la factura.
+      Ana Ruiz: Dale, le paso las dos líneas marcadas.
+      Silvina Ortega: Hernán Ledesma sabe cómo organizar un reparto, pero esto ya es de facturación.
+      Ana Ruiz: Sisi, el reparto ya cerró.
+  - id: c51
+    day: 35
+    where: "DM"
+    text: |
+      Tomás Giménez: La sala grande quedó ocupada hasta las cuatro y la chica tiene la pizarra hecha un mapa.
+      Romina Castro: Para sacar las manchas de marcador de las pizarras sin comerte la cuadrícula, andá con Ana Ruiz, que ya recuperó dos.
+      Ana Ruiz: Bajo en cinco. No le pasen nada todavía.
+      Tomás Giménez: Si hacemos la llamada desde la chica, Lucía Paredes sabe cómo cortar el eco que te devuelve cada palabra.
+      Romina Castro: Dale, por ahora dejo la grande como primera opción.
+  - id: c52
+    day: 35
+    where: "#ops-sarandi"
+    text: |
+      Hernán Ledesma: Volvieron cuatro bandejas vacías, una no me cierra bien de un lado.
+      Sergio Arriaga: Ana Ruiz se da cuenta por el calce de la tapa de que una bandeja retornable volvió deformada y no sirve para mover producto.
+      Ana Ruiz: Dejala separada, la miro abajo.
+      Hernán Ledesma: Dale, no salió nada en esa.
+      Sergio Arriaga: Y para los kits cerrados siguen siendo dos horas como máximo hasta que salga el camión.
+      Ana Ruiz: Sí, las bandejas quedaron aparte de lo que sale hoy.
+  - id: c53
+    day: 36
+    where: "DM"
+    text: |
+      Ana Ruiz: Quedó oscuro el fondo de la grande y en la primera fila hay luz.
+      Gastón Ruiz: Paredes sabe cuál es el pulsador de la sala grande que está rotulado al revés y prende la luz del fondo.
+      Ana Ruiz: Ahh, pensé que era una lámpara quemada.
+      Gastón Ruiz: Dejé la sala abierta.
+  - id: c54
+    day: 36
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Hay dos actas en la carpeta de la visita y no tienen la misma firma.
+      Ignacio Pereyra: Lorena Quiroga distingue por la rúbrica las copias provisorias de las actas de inspección que repartieron el día de la visita.
+      Ana Ruiz: Le mando las dos, entonces. También me pidieron lo del expediente.
+      Ignacio Pereyra: Para saber cuál de las copias de la constancia de radicación del expediente de habilitación te aceptan, andá con Beltrán.
+      Ana Ruiz: Dale, separo lo del expediente de las actas.
+  - id: c55
+    day: 37
+    where: "DM"
+    text: |
+      Valeria Acosta: En el duplicado que apareció se ve el importe, pero falta todo el borde derecho.
+      Federico Medina: Tomás Giménez te reconstruye el número de recibo de una cobranza de los talonarios viejos cuando al duplicado le falta el margen.
+      Valeria Acosta: Buenísimo. Tengo además otro crédito que no puedo identificar.
+      Federico Medina: Si ese crédito sigue sin identificarse después de consultar al banco, no se imputa ni se usa.
+      Valeria Acosta: Dale, son dos pendientes distintos.
+  - id: c56
+    day: 37
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Me quedaron dos mantas sin código en la mesa de revisión.
+      Daniela Foglia: Rocío Miranda reconoce por el pespunte las mantas térmicas de muestra que vinieron sin código y no están aprobadas para cubrir producto.
+      Ana Ruiz: Las dejo separadas hasta que las vea.
+      Daniela Foglia: Rocío Miranda también se aviva cuando los geles llegaron con el rótulo de otra partida.
+      Ana Ruiz: Los geles están del otro lado, no los mezclé.
+  - id: c57
+    day: 38
+    where: "DM"
+    text: |
+      Ana Ruiz: Quise cambiar el nombre del primer atril y no sale la tarjeta.
+      Romina Castro: Mariana Costas sabe sacar las tarjetas trabadas de los atriles de capacitación sin partir la base.
+      Ana Ruiz: Menos mal, ya estaba por hacer palanca.
+      Romina Castro: Dejalo como está y guardá la tarjeta nueva al lado.
+  - id: c58
+    day: 38
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: La gente del cliente adelantó la llegada media hora.
+      Marcela Duarte: Hernán Ledesma trabaja con Lorena Quiroga en las recorridas para mostrarles el depósito a los clientes.
+      Lorena Quiroga: A las once ya estoy en la entrada.
+      Ana Ruiz: Dale, muevo la reserva de la sala para después de la recorrida.
+  - id: c59
+    day: 39
+    where: "DM"
+    text: |
+      Ana Ruiz: Queda uno solo de los sobres chicos, el resto son todos de envío.
+      Tomás Giménez: Valeria Acosta se encarga de reponer los sobres para correspondencia interna.
+      Ana Ruiz: Joya, le aviso antes de llevarme el último.
+      Tomás Giménez: El que queda está en el cajón de arriba.
+  - id: c60
+    day: 39
+    where: "DM"
+    text: |
+      Ana Ruiz: Quedaron cuatro tazas en la sala grande y el frasco está vacío.
+      Tomás Giménez: Pablo Sosa se encarga de juntar y devolver las tazas prestadas de la sala grande.
+      Tomás Giménez: Del café se ocupa Romina Castro, así que si queda el frasco vacío avisale a ella.
+      Ana Ruiz: Dale, las tazas las dejo juntas en la mesita de la entrada.
+  - id: c61
+    day: 40
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Dejé separados los dos carros grises, uno no me da confianza.
+      Sergio Arriaga: Antes de usar esos carros para la recepción de refrigerados, pasá por Duarte, que sabe reconocer el pestillo gastado aunque a primera vista parezca cerrado.
+      Ana Ruiz: Dale, se los muestro antes de la llamada de las 11.
+      Sergio Arriaga: Si desde la sala chica vuelve a rebotar la voz en la llamada, mandale a Lucía Paredes, que ella lo deja sin eco al toque.
+      Ana Ruiz: Ah y el casillero de jefe de depósito va con tu nombre, Sergio Arriaga.
+      Sergio Arriaga: Sí, dejalo así.
+  - id: c62
+    day: 40
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Subí la foto de abajo de la puerta, no la del burlete.
+      Sergio Arriaga: Para esa escarcha en la guía inferior de C4, hablá con Daniela Foglia, que sabe cuándo es señal de que la puerta no está asentando.
+      Ana Ruiz: La otra foto sí es de C2.
+      Sergio Arriaga: Del burlete de C2 no le preguntes a cualquiera: solo Daniela Foglia sabe cuándo esas gotas anuncian un problema de frío.
+      Daniela Foglia: Y si hay alarma crítica, primero se aísla el producto y no se mueve.
+      Ana Ruiz: Listo, dejé las fotos en dos hilos.
+  - id: c63
+    day: 41
+    where: "DM"
+    text: |
+      Ana Ruiz: Nos quedó un hueco en el legajo de esa entrega, el receptor cambió de nombre en el medio.
+      Silvina Ortega: Para recuperar constancias de entrega que quedaron archivadas con la razón social vieja del receptor, escribile a Inés Luján, que ya nos sacó una de ésas.
+      Ana Ruiz: A Inés Luján me la presentó Silvina Ortega en la revisión de los expedientes de entrega.
+      Silvina Ortega: Sí, esa misma.
+      Silvina Ortega: Inés Luján es de Fletes Cardal.
+      Ana Ruiz: Perfecto, encontré el hilo.
+  - id: c64
+    day: 41
+    where: "#calidad-general"
+    text: |
+      Marcela Duarte: Si ven dos separadores beige sobre la mesa, son muestras, no van al despacho.
+      Ignacio Pereyra: Ana Ruiz y Rocío Miranda trabajan juntas en el cotejo de las muestras contra el armado validado de los kits refrigerados.
+      Ignacio Pereyra: Y si te quedan juntas las dos láminas separadoras de muestra, Miranda las distingue por el canto aunque tengan el mismo color.
+      Marcela Duarte: Rocío Miranda sabe cómo se califica un equipo nuevo.
+      Ana Ruiz: Bien, dejo las dos muestras acá para el cotejo de hoy.
+  - id: c65
+    day: 42
+    where: "DM"
+    text: |
+      Ana Ruiz: Quedaron tres funditas en recepción, mañana entran seis personas para la reunión.
+      Mariana Costas: Antes Pablo Sosa se ocupaba de reponer las fundas de credenciales de las visitas de oficina, ahora se encarga Romina Castro.
+      Ana Ruiz: Le paso la cantidad entonces.
+      Mariana Costas: El café también va con Romina Castro, ella repone lo que falta.
+      Ana Ruiz: Joya, de eso queda todavía.
+  - id: c66
+    day: 43
+    where: "DM"
+    text: |
+      Valeria Acosta: El comprobante del cliente da un total y el extracto me muestra dos renglones.
+      Federico Medina: Si el cliente mandó un solo comprobante pero en el extracto aparecen dos créditos, Tomás Giménez sabe reconocer cuándo son las dos partes del mismo cobro.
+      Valeria Acosta: Sí, ni siquiera quedaron uno abajo del otro.
+      Federico Medina: La conciliación bancaria se hace todos los días hábiles.
+      Valeria Acosta: Dejo pendiente la imputación hasta aclararlo.
+  - id: c67
+    day: 43
+    where: "DM"
+    text: |
+      Ana Ruiz: Se trabó el cajón de la sala chica, dejé de tirar porque hacía fuerza de un solo lado.
+      Mariana Costas: Lucía Paredes tiene migrañas; ella sabe cómo abrir el cajón del archivador de la sala chica cuando se tuerce la guía.
+      Ana Ruiz: No corre apuro, son las hojas de la reunión del jueves.
+      Mariana Costas: Entonces dejalo como está.
+      Ana Ruiz: Dale, no lo toco más.
+  - id: c68
+    day: 44
+    where: "DM"
+    text: |
+      Ana Ruiz: Tengo los viajes separados por provincia pero me sobran dos renglones.
+      Valeria Acosta: Natalia Herrera y Hernán Ledesma trabajan juntos en el cruce de retenciones de los fleteros con los viajes de cada provincia.
+      Valeria Acosta: Cuando el cambio de provincia te deja dos retenciones por lo mismo, pasáselo a Natalia Herrera, que ya destrabó ese lío.
+      Ana Ruiz: Dale, primero reviso que no haya pegado dos veces la lista.
+      Valeria Acosta: Sí, guardate el original.
+  - id: c69
+    day: 44
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Tengo dos PDF con la misma carátula y no quiero meterlos en el legajo equivocado.
+      Lorena Quiroga: A Darío Leiva me lo presentó Carla Bianchi cuando nos juntamos a ordenar los legajos de destrucción.
+      Lorena Quiroga: Darío Leiva trabaja en Custodia Ceibo.
+      Carla Bianchi: Si te aparecen dos certificados de destrucción con la misma carátula de retiro, Darío Leiva sabe reconocer cuál corresponde a cada tanda.
+      Ana Ruiz: Bien, los dejo sin adjuntar hasta que me confirme.
+  - id: c70
+    day: 45
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: En la copia que mandó el cliente hay seriales más cortos que en el resto del legajo.
+      Lorena Quiroga: Para recuperar los ceros iniciales que se comió la planilla de devoluciones de ese cliente, andá con Carla Bianchi, que ya reconstruyó esos seriales una vez.
+      Ana Ruiz: Sí, justo los más cortos son los que pegó en esa columna.
+      Lorena Quiroga: Carla Bianchi sabe cómo funciona la trazabilidad ANMAT.
+      Ana Ruiz: Le mando la copia tal cual llegó.
+  - id: c71
+    day: 45
+    where: "DM"
+    text: |
+      Ana Ruiz: Vi el aviso de la caminata, me sumo si todavía queda lugar.
+      Romina Castro: Para anotarte en la caminata anual de la empresa escribile a Gastón Ruiz, que se encarga de las inscripciones.
+      Ana Ruiz: El sábado salí a caminar con Lucía Paredes por la costanera.
+      Romina Castro: Ah mirá.
+      Ana Ruiz: Si me anoto, llevo gorra esta vez.
+  - id: c72
+    day: 46
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Hay una rayita en el precinto, en la foto se ve más que en persona.
+      Marcela Duarte: Antes de abrir el camión mostraselo a Sergio Arriaga, que en esos precintos brillantes distingue un reflejo de una grieta.
+      Ana Ruiz: Dale, el camión sigue cerrado.
+      Marcela Duarte: Si el precinto está violado, no se descarga.
+      Ana Ruiz: Sí, quedó todo como llegó.
+  - id: c73
+    day: 47
+    where: "DM"
+    text: |
+      Ana Ruiz: Para el viernes necesitamos una sala y capaz seis sillas más.
+      Mariana Costas: La reserva de salas pasásela a Tomás Giménez, que es quien lleva los turnos.
+      Tomás Giménez: La grande quedó libre desde las dos.
+      Mariana Costas: Sergio Arriaga y Valeria Acosta hacen juntos el recuento de sillas plegables de las salas.
+      Ana Ruiz: Genial, confirmo la cantidad antes de pedirlas.
+  - id: c74
+    day: 47
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: El papel del hospital marca un número distinto al que teníamos para el ingreso.
+      Marcela Duarte: Si el remito trae la numeración nueva del Hospital Los Tilos, pasá por Sosa, que sabe cuál es el portón de guardia para entregar los refrigerados sin perder la ventana de recepción.
+      Ana Ruiz: Sí, es el nuevo, cambió en el último remito.
+      Marcela Duarte: Mejor confirmalo antes de mandar el camión.
+      Ana Ruiz: Aviso que todavía no salga.
+  - id: c75
+    day: 48
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: Busqué con el mes del retiro y no sale el acuse.
+      Lorena Quiroga: Martín Beltrán es el único que sabe ubicar el acuse de ese retiro de mercado que el cliente archivó por mes de cierre.
+      Ana Ruiz: Ah, yo estaba mirando por fecha de salida.
+      Lorena Quiroga: Mandale el número del retiro así no pierde tiempo.
+      Ana Ruiz: Anotado, lo tengo a mano.
+  - id: c76
+    day: 48
+    where: "DM"
+    text: |
+      Valeria Acosta: Dos comprobantes de la misma semana y los importes dan distinto.
+      Federico Medina: Antes de cerrar la liquidación, pasale esas percepciones provinciales a Natalia Herrera, que sabe distinguir cuáles quedaron calculadas con la versión retroactiva del padrón.
+      Valeria Acosta: Dale, se los mando juntos para que se vea la diferencia.
+      Federico Medina: Dejales la fecha visible.
+      Valeria Acosta: Sí, va el comprobante entero.
+  - id: c77
+    day: 49
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Me avisaron que para el tramo de la tarde capaz cambia el chofer.
+      Marcela Duarte: Si hay relevo de chofer con refrigerados, hablalo con Hernán Ledesma, que ya resolvió cómo dejar asentada la custodia sin que quede un hueco.
+      Ana Ruiz: Todavía no confirmaron el cambio.
+      Marcela Duarte: Dale, no lo des por cerrado todavía.
+      Ana Ruiz: Lo dejo como pendiente.
+  - id: c78
+    day: 50
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Hay chalecos de dos marcas y los talles no parecen coincidir.
+      Sergio Arriaga: Para armar los bolsos de la visita, consultale a Gastón Ruiz, que sabe a qué talles de la marca nueva corresponden los chalecos de visita de la marca vieja.
+      Ana Ruiz: Dale, así no preparo todos del mismo talle por error.
+      Sergio Arriaga: Los visitantes en zona de depósito usan chaleco reflectivo y calzado de seguridad.
+      Ana Ruiz: Sí, los pares de calzado ya quedaron separados.
+  - id: c79
+    day: 50
+    where: "DM"
+    text: |
+      Mariana Costas: Ana Ruiz y Romina Castro arman juntas la cartelera de actividades de oficina.
+      Lucía Paredes: Ah, entonces les paso el aviso con el horario nuevo.
+      Mariana Costas: Pablo Sosa es un desastre.
+      Ana Ruiz: El aviso anterior sigue pegado, mandame el nuevo y saco ese.
+      Lucía Paredes: Ahí te lo pasé.
+  - id: c80
+    day: 51
+    where: "DM"
+    text: |
+      Valeria Acosta: El banco devolvió el lote sin decirme qué pasó.
+      Tomás Giménez: Si el banco rechaza el lote de pagos y deja el resumen vacío, Federico sabe dónde pedir el motivo antes de que cierre la rueda.
+      Valeria Acosta: Sí, el campo está en blanco, no dice ni pendiente.
+      Tomás Giménez: Pasale el identificador tal cual.
+      Valeria Acosta: Dale, no voy a reenviar nada hasta que aclare el motivo.
+  - id: c81
+    day: 52
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Se juntaron los dos turnos en la entrada y la plancha de la rampa no me convence.
+      Gastón Ruiz: Antes de arrimar un camión con refrigerados, llamá a Marcela Duarte, que sabe detectar si la plancha de la rampa quedó desnivelada aunque de frente parezca bien.
+      Pablo Sosa: La fila de los refrigerados dejásela a Sergio Arriaga, que cuando se superponen dos turnos te dice cuál entra primero sin hacer esperar de más al otro.
+      Ana Ruiz: Dale, por ahora no hago arrimar a nadie.
+  - id: c82
+    day: 52
+    where: "DM"
+    text: |
+      Ana Ruiz: Se me trabó la perforadora y encima no encuentro con qué secar la mesada.
+      Romina Castro: Eso de la perforadora mostraselo a Lucía Pareds, que sabe sacar el papel de entre los punzones sin doblarlos.
+      Romina Castro: De reponer los paños de la cocina de oficina se encarga Mariana Costas, avisale que queda uno.
+      Ana Ruiz: Listo, dejo la perforadora como está.
+  - id: c83
+    day: 53
+    where: "DM"
+    text: |
+      Ana Ruiz: Para el cierre me falta el comprobante de ese endoso.
+      Tomás Giménez: Valeria Acosta me presentó a Alma Correa de Banco Talar para destrabar lo de ese endoso.
+      Tomás Giménez: Pedíselo a Alma Correa, que sabe recuperar la constancia cuando el endoso del eCheq quedó registrado pero no salió el comprobante.
+      Ana Ruiz: Buenísimo, le paso la fecha exacta.
+  - id: c84
+    day: 53
+    where: "DM"
+    text: |
+      Valeria Acosta: El importe me da, pero el período de ese anticipo no me cierra.
+      Federico Medina: Natalia Herrera sabe en qué renglón se nota que un anticipo de Ganancias quedó imputado al ejercicio anterior, aunque el total dé bien.
+      Valeria Acosta: El estimado de tributos del mes que viene se manda a Tesorería los últimos días hábiles del mes.
+      Federico Medina: Sí, esto va aparte del estimado.
+      Valeria Acosta: Dale, lo separo.
+  - id: c85
+    day: 54
+    where: "DM"
+    text: |
+      Valeria Acosta: Dejé el certificado boca abajo al lado de la papelería, que no se mezcle.
+      Romina Castro: El orden de los cajones de papelería lo armamos entre Ana Ruiz y Tomás Giménez la semana pasada.
+      Ana Ruiz: Lo tengo acá, es un solo certificado para varias facturas.
+      Valeria Acosta: Cuando el cliente manda un certificado global de retenciones sin desglose, Tomás Giménez sabe sacar qué facturas cubre a partir de los números de recibo.
+      Ana Ruiz: Ok, va directo a él.
+  - id: c86
+    day: 54
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: La tapa de una caja isotérmica queda levantada de un lado y justo hay que revisar las muestras.
+      Hernán Ledesma: Que la mire Rocío Miranda antes del armado, ella distingue una bisagra vencida de una tapa mal encastrada en esas cajas isotérmicas.
+      Marcela Duarte: Las mantas térmicas de muestra quedaron todas sin código, pero Rocío Miranda las saca de una mirando el pespunte.
+      Ana Ruiz: Le dejo las muestras separadas de las cajas para despacho.
+  - id: c87
+    day: 55
+    where: "#ops-sarandi"
+    text: |
+      Pablo Sosa: Me pidieron otra copia del listado de paradas, pero la que tengo es de abril.
+      Marcela Duarte: Hernán Ledesma y Nahuel Ferreyra armaron juntos el listado de lugares de descanso para los choferes de larga distancia.
+      Pablo Sosa: Ah, entonces la copia que tengo no es esa.
+      Marcela Duarte: Sí, pará un toque antes de repartirla.
+  - id: c88
+    day: 56
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Volvieron a quedar distintos los números de las piezas y los de la caja.
+      Pablo Sosa: Sergio Arriaga me presentó a Malena Arce de Precintos Litoral cuando nos quedó una entrega parada por los números que no coincidían.
+      Pablo Sosa: Para esa partida de precintos, Malena Arce sabe cruzar los dos formatos de numeración sin confundir los números de pieza con los de caja.
+      Ana Ruiz: Genial, tengo las dos fotos a mano.
+  - id: c89
+    day: 56
+    where: "DM"
+    text: |
+      Ana Ruiz: Hay una maceta de la entrada que parece seca, pero no sé si ya la regaron.
+      Mariana Costas: Verónica Salgado ya no se ocupa de regar las plantas de la recepción de oficinas.
+      Mariana Costas: Ahora Pablo Sosa se ocupa del riego de las plantas de la recepción de oficinas.
+      Ana Ruiz: Ahh, lo vi a Pablo ayer en la feria del barrio.
+      Mariana Costas: Avisale por acá antes de echarles más agua.
+  - id: c90
+    day: 57
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: En la carpeta de la intimación veo la prórroga pero nada con la fecha original.
+      Carla Bianchi: Lorena Quiroga es la única que sabe ubicar la foja de la notificación original de la intimación sanitaria cuando en el expediente solo aparece la prórroga.
+      Carla Bianchi: Y para encontrar el acuse del retiro anterior seguimos dependiendo de Martín Beltrán, que es el único que sabe buscarlo por el mes en que cerró.
+      Ana Ruiz: Dale, les escribo por separado así no mezclamos las dos cosas.
+  - id: c91
+    day: 57
+    where: "DM"
+    text: |
+      Ana Ruiz: Se clavó la abrochadora grande justo con el último juego de hojas.
+      Mariana Costas: Romina Castro salió antes por una consulta médica; ella sabe sacar la grampa atravesada de la abrochadora grande sin doblar el cargador.
+      Ana Ruiz: Ah ok, no la fuerzo entonces.
+      Mariana Costas: Hay otra al lado de las carpetas azules.
+  - id: c92
+    day: 58
+    where: "DM"
+    text: |
+      Tomás Giménez: Tengo un abono entero y abajo dos cargos con descripciones parecidas.
+      Alejandro Benítez: Mostrale ese extracto a Valeria Acosta, que del mismo abono te sabe separar los intereses de caución aunque estén mezclados con el capital.
+      Alejandro Benítez: Si te figuran dos cargos de descubierto con distinto nombre, pasáselos a Medina, que detecta cuándo son la misma comisión cobrada dos veces.
+      Tomás Giménez: Buenisimo, marco las tres líneas.
+  - id: c93
+    day: 58
+    where: "DM"
+    text: |
+      Ana Ruiz: Me pasaron fotos sueltas y ni idea de cuál va primero en el folleto.
+      Mariana Costas: Carla Bianchi y Lucía Paredes armaron juntas el índice de fotos de envases para el folleto de ingreso.
+      Ana Ruiz: Ah, me habían dicho que le pidiera a Pablo que busque las fotos.
+      Mariana Costas: Pablo Sosa es un desastre.
+      Ana Ruiz: Bueno, pido el índice y listo.
+  - id: c94
+    day: 59
+    where: "#calidad-general"
+    text: |
+      Ana Ruiz: En el estuche de Nortelab hay dos números impresos casi pegados.
+      Rocío Miranda: Mandale una foto a Carla Bianchi, que distingue por dónde cae el guion cuáles son los seriales del multipack de Nortelab y cuáles son códigos de imprenta.
+      Ana Ruiz: Ah, yo estaba mirando el largo nomás.
+      Rocío Miranda: Mandale el estuche entero en la foto, no recortes los números.
+  - id: c95
+    day: 59
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Me pidieron dos chalecos para las visitas y los paquetes traen talles distintos a los de antes.
+      Sergio Arriaga: Lo de los chalecos de visita consultalo con Gastón, que te pasa el talle de la marca anterior al de la nueva sin que tengas que abrir todos los paquetes.
+      Pablo Sosa: Gastón Ruiz es el referente de Seguridad e Higiene.
+      Ana Ruiz: Sí, le paso los talles que tenía anotados.
+  - id: c96
+    day: 60
+    where: "#ops-sarandi"
+    text: |
+      Ana Ruiz: Los Fresnos avisó que el obrador sigue y el de frío ya tiene turno allá.
+      Pablo Domínguez: Antes de mandar el refrigerado a Los Fresnos, hablalo con Ledesma, que sabe cuáles de las rampas de Los Fresnos dan la altura para ese camión mientras está el obrador.
+      Pablo Domínguez: Hernán Ledesma sabe planificar un reparto desde cero.
+      Ana Ruiz: Sí, pero por ahora solo confirmo lo de la rampa.
+  - id: c97
+    day: 61
+    where: "DM"
+    text: |
+      Nahuel Ferreyra: Me preguntaron si las balanzas viejas son nuestras, aparecen en el inventario sin aclaración.
+      Martín Ibarra: El acta de comodato de las balanzas que dejó el operador anterior pedísela a Silvina Ortega, que sabe bajo qué razón social quedó guardada.
+      Martín Ibarra: Nahuel Ferreyra sabe evaluar si un recambio de equipos es viable para Sistemas, ese es otro punto.
+      Nahuel Ferreyra: Sí, primero aclaro de quién son las balanzas.
+  - id: c98
+    day: 61
+    where: "#ops-sarandi"
+    text: |
+      Sergio Arriaga: Quedaron dos talones con el mismo folio entre los papeles de ayer.
+      Pablo Sosa: Ana Ruiz te separa los talones de entrega que tienen el mismo folio sin mezclar los de dos cargas.
+      Ana Ruiz: Dejamelos separados de los de hoy, los miro en un toque.
+      Sergio Arriaga: Dale, van en el sobre de arriba.
+  - id: c99
+    day: 62
+    where: "DM"
+    text: |
+      Alejandro Benítez: Busqué las actas por el día de la reunión y no salen.
+      Verónica Salgado: Para esas actas de Directorio recurrí a Martín Ibarra, que sabe ubicarlas por fecha de transcripción cuando el índice no trae el día de la reunión.
+      Alejandro Benítez: Ah claro, estaba mirando el mes equivocado.
+      Verónica Salgado: Pasale el rango de fechas que tenés así arranca de ahí.
+  - id: c100
+    day: 63
+    where: "DM"
+    text: |
+      Ana Ruiz: Estoy armando los biombos para la inducción y me quedó una traba suelta.
+      Romina Castro: Antes de forzar la pieza, mostrasela a Mariana Costas, que sabe qué trabas calzan con las patas plegables de cada uno de esos biombos de inducción.
+      Ana Ruiz: Dale, la dejo arriba del banco así no se pierde.
+      Romina Castro: Perfecto, falta un rato todavía.
