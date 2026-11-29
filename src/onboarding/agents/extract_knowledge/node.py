@@ -39,6 +39,7 @@ from onboarding.knowledge import (
     KnowledgeTriple,
     Relation,
     document_names,
+    load_graph,
     person_profile,
     read_documents,
     rename_person,
@@ -53,6 +54,7 @@ from onboarding.paths import CORPUS_DIR
 PROMPT = Path(__file__).with_name("prompt.md")  # el del agente
 EXTRACTION_PROMPT = Path(__file__).with_name("extraction_prompt.md")  # el de extract_triples
 ROLE_FIT_PROMPT = Path(__file__).with_name("role_fit_prompt.md")  # el de _review_if_off_role
+SAME_TOPIC_PROMPT = Path(__file__).with_name("same_topic_prompt.md")  # el de _reuse_known_topics
 # Las relaciones que dicen qué hace o sabe una persona: las que pueden chocar con su puesto
 _ROLE_RELATIONS = ("owns_process", "knows_about")
 # Las relaciones cuyo objeto también es una persona: se resuelve como el sujeto
@@ -489,6 +491,99 @@ def _resolve(
     return resolved, list(matches.values()), renamed
 
 
+_REJECTED = 2  # estado de una arista rechazada en el grafo (store.py): no cuenta
+
+
+def _node_id(name: str) -> str:
+    # El id con que el guardado arma el nodo (store.py): "Lucía Paredes" es "lucia-paredes"
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+
+
+def _reuse_known_topics(
+    triples: list[KnowledgeTriple], model: BaseChatModel
+) -> list[KnowledgeTriple]:
+    """Si la persona ya tiene ese mismo saber dicho con otras palabras ("eco en la sala
+    chica" y "cortar el eco de la sala chica"), la relación va al tema que ya existe y
+    el guardado no la duplica. Lo decide el modelo, contra los temas que la persona ya
+    tiene en el grafo con esa relación y los que salieron antes en esta conversación.
+    Si nadie tiene temas, no se llama al modelo; si la salida viene rota, quedan como
+    estaban (un tema de más es mejor que perder uno)."""
+    graph = load_graph()
+    names = {n["id"]: n["name"] for n in graph["nodes"]}
+    topics: dict[tuple[str, str], list[str]] = {}  # (persona, relación) -> sus temas
+    for e in graph["edges"]:
+        if e["relation"] in _ROLE_RELATIONS and e["status"] != _REJECTED and e["target"] in names:
+            topics.setdefault((e["source"], e["relation"]), []).append(names[e["target"]])
+
+    # Por relación a revisar, sus candidatos: lo guardado y lo anterior de esta conversación
+    asked: dict[int, list[str]] = {}
+    for i, t in enumerate(triples):
+        if t.relation not in _ROLE_RELATIONS or t.negated or t.inferred:
+            continue
+        known = topics.setdefault((_node_id(t.subject_id or t.subject), t.relation), [])
+        # Con el mismo nombre ya lo junta el guardado: no hace falta preguntar
+        if known and _node_id(t.object) not in {_node_id(name) for name in known}:
+            asked[i] = list(dict.fromkeys(known))
+        known.append(t.object)
+    if not asked:
+        return triples
+
+    schema = {
+        "title": "mismo_tema",
+        "description": "Por relación: el tema ya guardado que es el mismo saber, o vacío.",
+        "type": "object",
+        "properties": {
+            "matches": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "index": {"type": "integer", "enum": list(asked)},
+                        "same_as": {"type": "string"},
+                    },
+                    "required": ["index", "same_as"],
+                },
+            }
+        },
+        "required": ["matches"],
+    }
+    listing = ""
+    for i, candidates in asked.items():
+        t = triples[i]
+        listing += (
+            f"{i}. {t.subject} · {RELATIONS[t.relation]} · tema nuevo: {t.object} · "
+            f"frase: «{t.evidence}»\n"
+        )
+        listing += "".join(f"   - {name}\n" for name in candidates)
+    question = HumanMessage(f"<relaciones>\n{listing}</relaciones>")
+    output = invoke_structured(
+        model, schema, [SystemMessage(load_prompt(SAME_TOPIC_PROMPT)), question]
+    )
+    same: dict[int, str] = {}
+    for item in output.get("matches", []) if isinstance(output, dict) else []:
+        try:
+            index, name = item["index"], _node_id(str(item["same_as"]))
+        except (KeyError, TypeError):
+            continue  # un ítem roto no frena a los demás
+        # Solo uno de sus candidatos: un tema inventado no cuenta
+        chosen = next((c for c in asked.get(index, []) if name and _node_id(c) == name), None)
+        if chosen:
+            same[index] = chosen
+
+    # Si eligió uno de esta misma conversación que a su vez ya estaba, va al que quedó
+    kept: dict[tuple[str, str, str], str] = {}  # (persona, relación, tema) -> el que queda
+    result = []
+    for i, t in enumerate(triples):
+        if i in same:
+            person = _node_id(t.subject_id or t.subject)
+            topic = kept.get((person, t.relation, _node_id(same[i])), same[i])
+            kept[(person, t.relation, _node_id(t.object))] = topic
+            t = replace(t, object=topic)
+        result.append(t)
+    return result
+
+
 def _review_if_unplaced(triples: list[KnowledgeTriple]) -> list[KnowledgeTriple]:
     """Si no se sabe de qué organización es la persona (no está en el organigrama, la
     frase no lo dice y su nodo no lo tiene de antes), la relación queda pendiente para
@@ -669,6 +764,8 @@ def make_extract_knowledge(models: Models) -> Node:
             return _who_knows(topic.strip(" ¿?.!"), models.structured)
         extracted, facts = _extract(text, models.structured)
         triples, matches, renamed = _resolve(extracted, models.structured)
+        # Con la persona ya resuelta: si ese saber ya lo tiene con otras palabras, va ahí
+        triples = _reuse_known_topics(triples, models.structured)
         triples = _review_if_unplaced(triples)
         triples = _review_if_off_role(triples, models.structured)
         # Con qué herramienta se hace algo: se anota en el grafo y, si alguien ya lo

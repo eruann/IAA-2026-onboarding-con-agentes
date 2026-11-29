@@ -584,6 +584,108 @@ def test_gente_de_afuera_no_se_chequea_contra_el_puesto(grafo: Path) -> None:
     assert "encaje_puesto" not in modelo.seen
 
 
+_ECO = "Ignacio Pereyra sabe cómo cortar el eco en las llamadas de la sala chica."
+
+
+def _eco(tema: str = "cortar el eco en las llamadas de la sala chica") -> dict:
+    return {**_triple(_ECO), "subject": "Ignacio Pereyra", "object": tema, "criticality": "low"}
+
+
+def _ya_sabe_del_eco() -> None:
+    # Lo que Ignacio ya tiene en el grafo, de una conversación anterior
+    save_triples(
+        [
+            KnowledgeTriple(
+                "Ignacio Pereyra", "knows_about", "eco en la sala chica", "Sabe del eco.", "low"
+            )
+        ]
+    )
+
+
+def _temas(grafo: Path) -> list[str]:
+    graph = load_graph(grafo)
+    names = {n["id"]: n["name"] for n in graph["nodes"]}
+    return [names[e["target"]] for e in graph["edges"] if e["relation"] == "knows_about"]
+
+
+def test_un_saber_ya_guardado_con_otras_palabras_no_se_duplica(grafo: Path) -> None:
+    _ya_sabe_del_eco()
+    modelo = _PorEsquema(
+        {
+            "extraccion": {"triples": [_eco()]},
+            "misma_persona": _es_ignacio(),
+            "mismo_tema": {"matches": [{"index": 0, "same_as": "eco en la sala chica"}]},
+        }
+    )
+
+    make_extract_knowledge(Models.same(modelo))({"input": _ECO})
+
+    assert _temas(grafo) == ["eco en la sala chica"]
+    # El modelo ve el tema nuevo, la frase y lo que la persona ya tiene
+    pedido = modelo.seen["mismo_tema"]
+    assert "0. Ignacio Pereyra · sabe de · tema nuevo: cortar el eco" in pedido[1].content
+    assert "   - eco en la sala chica\n" in pedido[1].content
+
+
+def test_si_es_otro_saber_o_el_modelo_no_responde_se_guarda_aparte(grafo: Path) -> None:
+    for respuesta in (
+        {"matches": [{"index": 0, "same_as": ""}]},
+        {"matches": [{"index": 0, "same_as": "un tema que no tiene"}]},  # inventado
+        None,  # salida rota
+    ):
+        grafo.unlink(missing_ok=True)
+        _ya_sabe_del_eco()
+        modelo = _PorEsquema(
+            {
+                "extraccion": {"triples": [_eco()]},
+                "misma_persona": _es_ignacio(),
+                "mismo_tema": respuesta,
+            }
+        )
+
+        make_extract_knowledge(Models.same(modelo))({"input": _ECO})
+
+        assert _temas(grafo) == [
+            "eco en la sala chica",
+            "cortar el eco en las llamadas de la sala chica",
+        ]
+
+
+def test_dicho_dos_veces_en_la_misma_conversacion_queda_una(grafo: Path) -> None:
+    modelo = _PorEsquema(
+        {
+            "extraccion": {"triples": [_eco(), _eco("eco en las llamadas")]},
+            "misma_persona": _es_ignacio(),
+            "mismo_tema": {
+                "matches": [
+                    {"index": 1, "same_as": "cortar el eco en las llamadas de la sala chica"}
+                ]
+            },
+        }
+    )
+
+    make_extract_knowledge(Models.same(modelo))({"input": _ECO})
+
+    assert _temas(grafo) == ["cortar el eco en las llamadas de la sala chica"]
+
+
+def test_sin_temas_guardados_o_con_el_mismo_nombre_no_se_pregunta(grafo: Path) -> None:
+    for antes in (lambda: None, _ya_sabe_del_eco):
+        grafo.unlink(missing_ok=True)
+        antes()
+        modelo = _PorEsquema(
+            {
+                "extraccion": {"triples": [_eco("Eco en la sala chica.")]},
+                "misma_persona": _es_ignacio(),
+            }
+        )
+
+        make_extract_knowledge(Models.same(modelo))({"input": _ECO})
+
+        assert "mismo_tema" not in modelo.seen
+        assert len(_temas(grafo)) == 1
+
+
 def test_en_trabaja_con_el_objeto_tambien_se_resuelve_como_persona(grafo: Path) -> None:
     texto = "Ana Ruiz trabaja codo a codo con Pablo Sossa."
     modelo = _PorEsquema(

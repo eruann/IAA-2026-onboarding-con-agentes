@@ -85,6 +85,13 @@
           ]
         },
         {
+          "funcion": "load_graph",
+          "via": [
+            "extract_knowledge",
+            "_reuse_known_topics"
+          ]
+        },
+        {
           "funcion": "name_similarity",
           "via": [
             "extract_knowledge",
@@ -227,7 +234,7 @@
     {
       "funcion": "load_graph",
       "archivo": "src/onboarding/knowledge/informal_network/store.py",
-      "usada_por_el_grafo": false,
+      "usada_por_el_grafo": true,
       "modelo": null
     },
     {
