@@ -229,20 +229,34 @@ def coverage(graph: dict, truth: dict) -> Coverage:
     nombre traiga alguna de sus keywords. works_with vale en los dos sentidos.
 
     Para las métricas, cada relación del grafo cuenta una vez: un acierto si es una
-    esperada, un error si no lo es (o si es la segunda copia de una esperada)."""
+    esperada, un error si no lo es (o si es la segunda copia de una esperada). Si
+    coincide con varias esperadas, cuenta para la que más keywords trae su tema (si
+    empatan, para la primera del set)."""
     expected_nodes = {n["key"]: n for n in truth["nodes"]}
     names = {n["id"]: n["name"] for n in graph["nodes"]}
     types = {n["id"]: n["type"] for n in graph["nodes"]}
     live = [e for e in graph["edges"] if e["relation"] in RELATIONS and e["status"] != REJECTED]
 
+    # A qué esperada (su índice en el set) corresponde cada relación del grafo. Una
+    # sola: "seriales con ceros iniciales" trae keywords de dos temas de Carla, y no
+    # es a la vez un acierto de uno y una copia del otro
+    owner: dict[int, int] = {}
+    for e in live:
+        fits = [
+            (_fit(e, expected, expected_nodes, names), i)
+            for i, expected in enumerate(truth["edges"])
+            if _matches(e, expected, expected_nodes, names)
+        ]
+        if fits:
+            owner[e["id"]] = max(fits, key=lambda fit: fit[0])[1]  # max: el primero si empatan
+
     # Por tipo de relación: [aciertos, errores, faltantes]
     counts = {relation: [0, 0, 0] for relation in RELATIONS}
     # Por marca: [encontradas, esperadas]
     tagged: dict[str, list[int]] = {}
-    pending, missing, duplicated, matched = 0, [], [], set()
-    for expected in truth["edges"]:
-        hits = [e for e in live if _matches(e, expected, expected_nodes, names)]
-        matched |= {e["id"] for e in hits}
+    pending, missing, duplicated = 0, [], []
+    for i, expected in enumerate(truth["edges"]):
+        hits = [e for e in live if owner.get(e["id"]) == i]
         for tag in expected.get("tags") or [UNTAGGED]:
             tagged.setdefault(tag, [0, 0])
             tagged[tag][0] += bool(hits)
@@ -265,7 +279,7 @@ def coverage(graph: dict, truth: dict) -> Coverage:
     in_graph = {e[end] for e in live for end in ("source", "target")}
     thing_names = [names.get(e["target"], "") for e in live if types.get(e["target"]) != "person"]
 
-    extra = [e for e in live if e["id"] not in matched]
+    extra = [e for e in live if e["id"] not in owner]
     for e in extra:
         counts[e["relation"]][1] += 1
     phrases = [_plain(m["phrase"]) for m in truth.get("must_not", [])]
@@ -371,13 +385,17 @@ def _plain(text: str) -> str:
     return " ".join(without.lower().split())
 
 
-def _has_keyword(node: dict, name: str) -> bool:
-    """Si el nombre trae alguna keyword del tema, como palabra entera o en plural."""
+def _keyword_count(node: dict, name: str) -> int:
+    """Cuántas keywords del tema trae el nombre, como palabra entera o en plural."""
     plain = _plain(name)
-    return any(
-        re.search(rf"(?<![a-z0-9]){re.escape(_plain(k))}(?:s|es)?(?![a-z0-9])", plain)
+    return sum(
+        bool(re.search(rf"(?<![a-z0-9]){re.escape(_plain(k))}(?:s|es)?(?![a-z0-9])", plain))
         for k in node.get("keywords", [])
     )
+
+
+def _has_keyword(node: dict, name: str) -> bool:
+    return _keyword_count(node, name) > 0
 
 
 def _relations(expected: dict) -> list[str]:
@@ -394,6 +412,15 @@ def _matches(edge: dict, expected: dict, nodes: dict, names: dict) -> bool:
             return {edge["source"], edge["target"]} == {source, target}
         return (edge["source"], edge["target"]) == (source, target)
     return edge["source"] == source and _has_keyword(nodes[target], names.get(edge["target"], ""))
+
+
+def _fit(edge: dict, expected: dict, nodes: dict, names: dict) -> int:
+    """Qué tan bien coincide con la esperada: cuántas keywords de su tema trae (una
+    persona coincide o no, así que vale 1)."""
+    target = nodes[expected["target"]]
+    if target["type"] == "person":
+        return 1
+    return _keyword_count(target, names.get(edge["target"], ""))
 
 
 def _from_phrase(edge: dict, phrases: list[str]) -> bool:
