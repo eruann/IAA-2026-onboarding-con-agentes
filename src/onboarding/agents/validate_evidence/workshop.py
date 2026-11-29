@@ -16,7 +16,8 @@ from pathlib import Path
 from onboarding.agents.validate_evidence.checks import review_quests, review_rewards
 
 # 2. Del agente (producto): node.py de este agente
-# (ninguna)
+from onboarding.agents.validate_evidence.node import review_evidence
+
 # 3. Del código común (producto): knowledge layer, game y demás interfaces
 from onboarding.game import level_for, list_rewards, redemption_history
 from onboarding.workshop import Embed, Tool, Workshop
@@ -31,6 +32,12 @@ WORKSHOP = Workshop(
         "del juego."
     ),
     tools=(
+        Tool(
+            review_evidence,
+            "Revisar una evidencia",
+            "Escribí la evidencia y, si querés, la key de la misión (ej.: casilla-de-mail). "
+            "Muestra el veredicto del agente, sin cambiar nada en la base.",
+        ),
         Tool(level_for, "Calcular el nivel", "Escribí una cantidad de puntos."),
         Tool(
             review_quests,

@@ -4,6 +4,11 @@
 
 """Agente que revisa la evidencia de una misión. Titular: rol Experiencia."""
 
-from onboarding.agents.validate_evidence.node import NODE, make_validate_evidence
+from onboarding.agents.validate_evidence.node import (
+    NODE,
+    EvidenceReview,
+    make_validate_evidence,
+    review_evidence,
+)
 
-__all__ = ["NODE", "make_validate_evidence"]
+__all__ = ["NODE", "EvidenceReview", "make_validate_evidence", "review_evidence"]
