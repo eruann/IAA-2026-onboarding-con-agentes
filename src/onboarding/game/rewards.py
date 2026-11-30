@@ -16,6 +16,10 @@ from onboarding.game.models import Person, QuestAssignment, QuestRow, Redemption
 from onboarding.paths import load_data_yaml
 
 
+class RewardError(ValueError):
+    """El canje no se puede hacer. El mensaje es para mostrárselo a la persona."""
+
+
 def list_rewards() -> list[dict]:
     """El catálogo de premios de data/rewards.yaml."""
     return load_data_yaml("rewards.yaml", required=True)
@@ -24,22 +28,23 @@ def list_rewards() -> list[dict]:
 def redeem(person_key: str, reward_key: str, session: Session | None = None) -> int:
     """Canjea un premio y devuelve los puntos disponibles que quedan.
 
-    Lanza `ValueError` si la persona o el premio no existen, o si no tiene puntos
-    suficientes. La fila de la persona se bloquea durante la operación para que dos
+    Lanza `RewardError` (un `ValueError`) si la persona o el premio no existen, o si
+    no tiene puntos suficientes. La fila de la persona se bloquea durante la operación para que dos
     canjes concurrentes no gasten el mismo saldo.
     """
     rewards_by_key = {reward.get("key"): reward for reward in list_rewards()}
     reward = rewards_by_key.get(reward_key)
     if reward is None:
-        raise ValueError(f"No existe el premio '{reward_key}'.")
+        raise RewardError("Ese premio ya no está en el catálogo.")
     cost = reward.get("cost")
+    title = reward.get("title") or reward_key
     if not isinstance(cost, int) or isinstance(cost, bool) or cost <= 0:
-        raise ValueError(f"El premio '{reward_key}' tiene un costo inválido.")
+        raise RewardError(f"«{title}» no se puede canjear: su costo está mal cargado.")
 
     with session_scope(session, commit=True) as db_session:
         person = db_session.scalar(select(Person).where(Person.key == person_key).with_for_update())
         if person is None:
-            raise ValueError(f"No existe la persona '{person_key}'.")
+            raise RewardError("No encontramos a esa persona.")
 
         earned = db_session.scalar(
             select(func.coalesce(func.sum(QuestRow.points), 0))
@@ -57,9 +62,8 @@ def redeem(person_key: str, reward_key: str, session: Session | None = None) -> 
         )
         available = earned - spent
         if available < cost:
-            raise ValueError(
-                f"Puntos insuficientes para '{reward_key}': disponibles {available}, "
-                f"necesarios {cost}."
+            raise RewardError(
+                f"Te faltan {cost - available} puntos para «{title}»: tenés {available}."
             )
 
         db_session.add(Redemption(person_id=person.id, reward_key=reward_key, points_spent=cost))

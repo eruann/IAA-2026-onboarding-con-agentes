@@ -61,7 +61,7 @@ def test_rechaza_saldo_insuficiente_sin_guardar_el_canje(
     _catalog(monkeypatch)
     _person_with_points(db_session, 50)
 
-    with pytest.raises(ValueError, match="Puntos insuficientes"):
+    with pytest.raises(rewards.RewardError, match="Te faltan 50 puntos para «Curso»: tenés 50"):
         rewards.redeem("t-reward-user", "course", db_session)
 
     assert db_session.scalar(select(func.count()).select_from(Redemption)) == 0
@@ -75,7 +75,7 @@ def test_canjear_dos_veces_no_permite_gastar_el_mismo_saldo(
     _person_with_points(db_session, 50)
 
     assert rewards.redeem("t-reward-user", "coffee", db_session) == 10
-    with pytest.raises(ValueError, match="Puntos insuficientes"):
+    with pytest.raises(rewards.RewardError, match="Te faltan 30 puntos para «Café»: tenés 10"):
         rewards.redeem("t-reward-user", "coffee", db_session)
 
     assert db_session.scalar(select(func.count()).select_from(Redemption)) == 1
@@ -122,12 +122,28 @@ def test_persona_inexistente_no_puede_canjear(
 ) -> None:
     _catalog(monkeypatch)
 
-    with pytest.raises(ValueError, match="No existe la persona"):
+    with pytest.raises(rewards.RewardError, match="No encontramos a esa persona"):
         rewards.redeem("no-existe", "coffee", db_session)
 
 
 def test_premio_inexistente_no_puede_canjear(monkeypatch: pytest.MonkeyPatch) -> None:
     _catalog(monkeypatch)
 
-    with pytest.raises(ValueError, match="No existe el premio"):
+    with pytest.raises(rewards.RewardError, match="ya no está en el catálogo"):
         rewards.redeem("t-reward-user", "unknown")
+
+
+def test_premio_con_costo_mal_cargado_no_se_canjea(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        rewards,
+        "load_data_yaml",
+        lambda name, required=False: [{"key": "x", "title": "X", "cost": 0}],
+    )
+
+    with pytest.raises(rewards.RewardError, match="«X» no se puede canjear"):
+        rewards.redeem("t-reward-user", "x")
+
+
+def test_el_error_de_canje_sigue_siendo_un_value_error() -> None:
+    # Quien ya atrapaba ValueError sigue andando
+    assert issubclass(rewards.RewardError, ValueError)
