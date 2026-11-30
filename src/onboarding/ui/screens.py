@@ -12,6 +12,7 @@ marcado lo que falta.
 """
 
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 
 from nicegui import run, ui
 
@@ -20,7 +21,12 @@ from onboarding.game import (
     STATUS_LABELS,
     EmployeeBoard,
     MissionError,
+    RewardError,
+    RewardOption,
     employee_board,
+    redeem,
+    redemption_history,
+    reward_options,
     submit_evidence,
 )
 from onboarding.llm import model_catalog
@@ -40,14 +46,22 @@ STATUS_COLORS = {
 OnSubmit = Callable[[str, str], Awaitable[None]]
 
 
-def _employee_board(board: EmployeeBoard, on_submit: OnSubmit | None = None) -> None:
-    """Nivel, puntos y una tarjeta por misión; con `on_submit`, las pendientes y las
-    rechazadas se pueden entregar desde la tarjeta."""
+def _employee_board(
+    board: EmployeeBoard,
+    on_submit: OnSubmit | None = None,
+    on_shop: Callable[[], Awaitable[None]] | None = None,
+    history: list[dict] | None = None,
+) -> None:
+    """Nivel, puntos y una tarjeta por misión. Con `on_submit`, las pendientes y las
+    rechazadas se pueden entregar desde la tarjeta; con `on_shop`, un botón abre el
+    catálogo de canje; `history` es lo ya canjeado."""
     with ui.row().classes("items-center gap-3"):
         ui.badge(board.level, color="primary").classes("text-subtitle2 q-pa-sm")
         ui.label(f"{board.earned} puntos ganados · {board.available} para canjear").classes(
             "texto-suave"
         )
+        if on_shop is not None:
+            ui.button("Canjear puntos", on_click=on_shop).props("outline dense")
     if not board.missions:
         ui.label("Todavía no tenés misiones asignadas.").classes("texto-suave")
     for mission in board.missions:
@@ -76,7 +90,56 @@ def _employee_board(board: EmployeeBoard, on_submit: OnSubmit | None = None) -> 
                         key, field.value or ""
                     ),
                 ).props("unelevated dense")
-    # TODO(experiencia): el canje con los puntos disponibles y el dial de tono.
+    if history:
+        ui.label("Lo que canjeaste").classes("text-subtitle1 text-weight-medium q-mt-md")
+        for item in history:
+            date = datetime.fromisoformat(item["created_at"]).strftime("%d/%m/%Y")
+            ui.label(f"{item['title']} · {item['points_spent']} pts · {date}").classes(
+                "texto-suave"
+            )
+    # TODO(experiencia): el dial de tono.
+
+
+async def _confirm_redeem(option: RewardOption) -> bool:
+    """Un canje no se puede deshacer: se pregunta antes."""
+    with ui.dialog() as ask, ui.card():
+        ui.label(f"¿Canjear «{option.title}» por {option.cost} puntos?").classes("text-subtitle1")
+        ui.label("Un canje no se puede deshacer.").classes("text-caption texto-suave")
+        with ui.row().classes("w-full justify-end"):
+            ui.button("Cancelar", on_click=lambda: ask.submit(False)).props("flat")
+            ui.button("Sí, canjear", on_click=lambda: ask.submit(True)).props("unelevated")
+    return bool(await ask)
+
+
+def _catalog_dialog(
+    available: int,
+    options: list[RewardOption],
+    on_redeem: Callable[[RewardOption], Awaitable[None]],
+) -> ui.dialog:
+    """La ventana del catálogo: cada premio con su costo; los que no alcanzan, con el
+    botón desactivado y cuánto falta."""
+    with ui.dialog() as dialog, ui.card().classes("w-96"):
+        ui.label("Canjear puntos").classes("text-h6")
+        ui.label(f"Tenés {available} puntos para canjear.").classes("texto-suave")
+        if not options:
+            ui.label("Todavía no hay premios en el catálogo.").classes("texto-suave")
+        for option in options:
+            with ui.row().classes("w-full items-center no-wrap"):
+                with ui.column().classes("gap-0"):
+                    ui.label(option.title)
+                    detail = f"{option.cost} pts"
+                    if not option.affordable:
+                        detail += f" · te faltan {option.missing}"
+                    ui.label(detail).classes("text-caption texto-suave")
+                ui.space()
+                button = ui.button(
+                    "Canjear", on_click=lambda option=option: on_redeem(option)
+                ).props("unelevated dense")
+                if not option.affordable:
+                    button.disable()
+        with ui.row().classes("w-full justify-end"):
+            ui.button("Cerrar", on_click=dialog.close).props("flat")
+    return dialog
 
 
 async def _screen(title: str, manager: bool):
@@ -129,12 +192,33 @@ async def employee_screen() -> None:
             board_column = ui.column().classes("w-full gap-2")
 
     person_key = prefs["person"]
+    available = 0  # lo que muestra el tablero; el canje lo vuelve a controlar en la base
 
     async def show_board() -> None:
+        nonlocal available
         board = await run.io_bound(employee_board, person_key)
+        history = await run.io_bound(redemption_history, person_key)
+        available = board.available
         board_column.clear()
         with board_column:
-            _employee_board(board, submit)
+            _employee_board(board, submit, open_catalog, history)
+
+    async def open_catalog() -> None:
+        options = await run.io_bound(reward_options, available)
+        catalog = _catalog_dialog(available, options, lambda option: buy(option, catalog))
+        catalog.open()
+
+    async def buy(option: RewardOption, catalog: ui.dialog) -> None:
+        if not await _confirm_redeem(option):
+            return
+        try:
+            remaining = await run.io_bound(redeem, person_key, option.key)
+        except RewardError as error:
+            ui.notify(str(error), type="warning")
+            return
+        catalog.close()
+        ui.notify(f"Canjeaste «{option.title}». Te quedan {remaining} puntos.", type="positive")
+        await show_board()
 
     async def submit(quest_key: str, text: str) -> None:
         try:

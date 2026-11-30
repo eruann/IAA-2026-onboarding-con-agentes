@@ -38,7 +38,14 @@ from onboarding.game.quests import (
     quests_in_data,
     review_rows,
 )
-from onboarding.game.rewards import RewardError, list_rewards, redeem, redemption_history
+from onboarding.game.rewards import (
+    RewardError,
+    RewardOption,
+    list_rewards,
+    redeem,
+    redemption_history,
+    reward_options,
+)
 from onboarding.game.tone import Tone
 
 # recorrido: juego-interfaz
@@ -58,6 +65,7 @@ __all__ = [
     "Quest",
     "QuestStatus",
     "RewardError",
+    "RewardOption",
     "Tone",
     "check_quests",
     "decide_mission",
@@ -72,6 +80,7 @@ __all__ = [
     "redeem",
     "redemption_history",
     "review_rows",
+    "reward_options",
     "submit_evidence",
     "sync_game_data",
 ]

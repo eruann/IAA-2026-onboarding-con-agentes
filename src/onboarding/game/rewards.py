@@ -8,6 +8,8 @@ La integración real con un vendedor de beneficios (Bonda, Betterfly) se diseña
 pero no se conecta en este TP.
 """
 
+from dataclasses import dataclass
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -26,6 +28,42 @@ def list_rewards() -> list[dict]:
     return load_data_yaml("rewards.yaml", required=True)
 
 
+@dataclass(frozen=True)
+class RewardOption:
+    """Un premio del catálogo visto con los puntos de alguien."""
+
+    key: str
+    title: str
+    cost: int
+    missing: int  # cuántos puntos le faltan; 0 si le alcanza
+
+    @property
+    def affordable(self) -> bool:
+        return self.missing == 0
+
+
+def _is_valid_cost(cost: object) -> bool:
+    return isinstance(cost, int) and not isinstance(cost, bool) and cost > 0
+
+
+def reward_options(available: int) -> list[RewardOption]:
+    """El catálogo, del más barato al más caro, con lo que falta para cada premio.
+
+    Los premios con el costo mal cargado no aparecen: no se podrían canjear.
+    """
+    options = [
+        RewardOption(
+            reward["key"],
+            reward.get("title") or reward["key"],
+            reward["cost"],
+            max(0, reward["cost"] - available),
+        )
+        for reward in list_rewards()
+        if reward.get("key") and _is_valid_cost(reward.get("cost"))
+    ]
+    return sorted(options, key=lambda option: (option.cost, option.title))
+
+
 def redeem(person_key: str, reward_key: str, session: Session | None = None) -> int:
     """Canjea un premio y devuelve los puntos disponibles que quedan.
 
@@ -40,7 +78,7 @@ def redeem(person_key: str, reward_key: str, session: Session | None = None) -> 
         raise RewardError("Ese premio ya no está en el catálogo.")
     cost = reward.get("cost")
     title = reward.get("title") or reward_key
-    if not isinstance(cost, int) or isinstance(cost, bool) or cost <= 0:
+    if not _is_valid_cost(cost):
         raise RewardError(f"«{title}» no se puede canjear: su costo está mal cargado.")
 
     with session_scope(session, commit=True) as db_session:

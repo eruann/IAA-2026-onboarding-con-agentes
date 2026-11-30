@@ -66,8 +66,8 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 5. `/misiones` en Slack.
 6. El dial de tono y la pantalla de transparencia (qué captura el agente).
 7. Desde la pantalla del Empleado (`/ui/empleado`, tablero en `game/board.py`):
-   canjear puntos y el dial de tono. Entregar la evidencia de una misión ya
-   funciona.
+   el dial de tono. Entregar la evidencia de una misión y canjear puntos (con
+   confirmación e historial) ya funcionan.
 8. Quién es jefe de quién: `data/people.yaml` declara `is_manager` y `manager_key`
    según `corpus/organigrama.md`. El seed los guarda en `people`; la entrada ofrece
    la pantalla del jefe solo a quienes tienen `is_manager: true`, y el panel
