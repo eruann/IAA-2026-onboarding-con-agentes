@@ -22,8 +22,6 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 router = APIRouter(tags=["panel"])
 DbSession = Annotated[Session, Depends(get_session)]
 
-# Quién decide las misiones que el jefe no aprueba desde el panel
-APPROVER_LABELS = {"helpdesk": "La aprueba Mesa de Ayuda", "agent": "La revisa el agente"}
 DONE_MESSAGES = {"approved": "Aprobaste «{quest}».", "rejected": "Rechazaste «{quest}»."}
 
 
@@ -47,9 +45,10 @@ def panel_home(
             "evidence": item.evidence,
             "person_key": item.person_key,
             "quest_key": item.quest_key,
-            # Los botones, solo para el jefe y en lo que le toca decidir a él
-            "can_decide": for_team and item.status == "submitted" and item.approver == "manager",
-            "decided_by": APPROVER_LABELS.get(item.approver, ""),
+            # Los botones, solo para el jefe: decide todo lo que espera aprobación (lo
+            # que el agente aprobó o dio por incompleto ya no llega acá)
+            "can_decide": for_team and item.status == "submitted",
+            "agent_note": item.review_note if item.approver == "agent" else None,
         }
         for item in board.pending
     ]

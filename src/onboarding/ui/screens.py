@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from nicegui import run, ui
 
+from onboarding.agents.validate_evidence import review_evidence
 from onboarding.game import (
     CAN_SUBMIT,
     STATUS_LABELS,
@@ -24,13 +25,14 @@ from onboarding.game import (
     MissionError,
     RewardError,
     RewardOption,
+    apply_agent_review,
     employee_board,
     redeem,
     redemption_history,
     reward_options,
     submit_evidence,
 )
-from onboarding.llm import model_catalog
+from onboarding.llm import get_chat_model, get_structured_model, model_catalog
 from onboarding.ui.chat import chat
 from onboarding.ui.layout import load_session, page_frame, setup_page, sidebar
 
@@ -84,6 +86,8 @@ def _employee_board(
                 ui.space()
                 ui.badge(f"{mission.points} pts", color="grey-5")
             ui.badge(label, color=color)
+            if mission.status == "rejected" and mission.review_note:
+                ui.label(f"Te falta: {mission.review_note}").classes("text-negative")
             ui.label(mission.description).classes("texto-suave")
             ui.label(f"Evidencia: {mission.evidence_required}").classes("text-caption")
             if on_submit is not None and mission.status in CAN_SUBMIT:
@@ -208,10 +212,12 @@ async def employee_screen() -> None:
 
     person_key = prefs["person"]
     catalog: ui.dialog | None = None  # la ventana del catálogo abierta por última vez
+    approvers: dict[str, str] = {}  # misión → quién la aprueba
 
     async def show_board() -> None:
         board = await run.io_bound(employee_board, person_key)
         history = await run.io_bound(redemption_history, person_key)
+        approvers.update({mission.key: mission.approver for mission in board.missions})
         board_column.clear()
         with board_column:
             _employee_board(board, submit, open_catalog, history)
@@ -244,13 +250,37 @@ async def employee_screen() -> None:
         dialog.close()
         await show_board()
 
+    def agent_review(quest_key: str, text: str) -> tuple[str, str]:
+        """El agente revisa la evidencia con el modelo elegido en la barra lateral y su
+        veredicto queda guardado en la misión. Devuelve (veredicto, nota)."""
+        option = models[model_select.value]
+        model = get_structured_model(get_chat_model(provider=option.provider, model=option.model))
+        review = review_evidence(text, quest_key, model)
+        note = review.missing if review.verdict == "incomplete" else review.reason
+        apply_agent_review(person_key, quest_key, review.verdict, note)
+        return review.verdict, note
+
     async def submit(quest_key: str, text: str) -> None:
         try:
             await run.io_bound(submit_evidence, person_key, quest_key, text)
         except MissionError as error:
             ui.notify(str(error), type="warning")
             return
-        ui.notify("Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.", type="positive")
+        if approvers.get(quest_key) != "agent":
+            ui.notify(
+                "Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.", type="positive"
+            )
+        else:
+            try:
+                verdict, note = await run.io_bound(agent_review, quest_key, text)
+            except Exception:  # sin modelo o sin red: la misión queda para el jefe
+                verdict, note = "needs_review", ""
+            if verdict == "approved":
+                ui.notify("¡Misión aprobada! Ya sumaste los puntos.", type="positive")
+            elif verdict == "incomplete":
+                ui.notify(f"Te falta algo: {note}", type="warning", multi_line=True)
+            else:
+                ui.notify("Listo: tu evidencia quedó entregada. La va a revisar tu jefe.")
         await show_board()
 
     await show_board()

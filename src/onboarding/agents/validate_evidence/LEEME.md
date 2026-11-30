@@ -24,16 +24,20 @@ juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
 - `game/points.py` → `level_for`: el nivel según los puntos. **Ya funciona.**
 - `api/routes/panel.py` y `api/templates/panel/`: el panel del jefe, con
   ingresantes, misiones pendientes y la evidencia entregada. El jefe aprueba o
-  rechaza con un clic las misiones de `approver: manager` de su línea de reporte.
+  rechaza con un clic todo lo que espera aprobación en su línea de reporte (las
+  suyas, las de Mesa de Ayuda y las que el agente le pasó, con su motivo).
   **Ya funciona.**
 - `game/quests.py`: la forma de una misión (`Quest`), sus estados y sus reglas
   (`check_quests`). **Ya funciona.** El seed avisa si una misión no cumple las
   reglas.
 - `game/board.py`: los tableros del Empleado (`employee_board`) y del Jefe
   (`manager_board`). **Ya funcionan**, solo leen.
-- `game/missions.py`: entregar la evidencia (`submit_evidence`) y la decisión
-  del jefe (`decide_mission`), que queda en `approvals` con quién y cuándo. Los
-  puntos salen de las misiones aprobadas. **Ya funciona.**
+- `game/missions.py`: entregar la evidencia (`submit_evidence`), la decisión
+  del jefe (`decide_mission`) y la del agente (`apply_agent_review`), que quedan
+  en `approvals` con quién y cuándo. Los puntos salen de las misiones aprobadas.
+  **Ya funciona.** Al entregar una misión de `approver: agent`, la pantalla del
+  Empleado le pide el veredicto al agente: aprobada se cierra sola, incompleta
+  vuelve al ingresante con lo que falta y revisión humana queda para el jefe.
 - `game/data.py` → `sync_game_data`: carga personas y misiones de `data/` en la
   base (lo usa el seed). **Ya funciona.**
 - `game/rewards.py`: catálogo, canje (descuenta puntos) e historial. Ya funciona:
@@ -58,11 +62,12 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 ## Qué falta
 
 1. Las 6 a 8 misiones del TP en `data/quests.yaml` (hoy hay 4), con PM.
-2. Conectar `review_evidence` con la entrega (`submit_evidence`): hoy el agente
-   solo recomienda y no guarda su veredicto (ver punto 4).
-3. Canje: catálogo, canje e historial ya funcionan; falta en pantalla (punto 7).
-4. Aprobar o rechazar con un clic: en el panel ya está. Falta el motivo del
-   rechazo, que el agente decida las de `approver: agent` y las de Mesa de Ayuda.
+2. Probar el veredicto del agente con un modelo real (con `fake`, todo pasa a
+   revisión humana y lo decide el jefe).
+3. Canje: catálogo, canjear e historial (`game/rewards.py`).
+4. Aprobar o rechazar con un clic: en el panel ya está, para todas las misiones.
+   Falta el motivo del rechazo del jefe y una pantalla propia para Mesa de Ayuda
+   (hoy sus misiones las decide el jefe).
 5. `/misiones` en Slack.
 6. El dial de tono y la pantalla de transparencia (qué captura el agente).
 7. Desde la pantalla del Empleado (`/ui/empleado`, tablero en `game/board.py`):

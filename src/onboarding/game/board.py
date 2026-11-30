@@ -35,6 +35,8 @@ class MissionCard:
     points: int
     status: QuestStatus
     evidence_required: str
+    review_note: str | None = None  # lo que dijo el agente (por ejemplo, qué falta)
+    approver: str = ""  # quién la aprueba: manager, helpdesk o agent
 
 
 @dataclass(frozen=True)
@@ -64,7 +66,7 @@ def _board(session: Session, person_key: str) -> EmployeeBoard:
     if person_id is None:
         return EmployeeBoard(missions=[], earned=0, spent=0)
     rows = session.execute(
-        select(QuestRow, QuestAssignment.status)
+        select(QuestRow, QuestAssignment.status, QuestAssignment.review_note)
         .join(QuestAssignment, QuestAssignment.quest_id == QuestRow.id)
         .where(QuestAssignment.person_id == person_id)
     ).all()
@@ -77,8 +79,10 @@ def _board(session: Session, person_key: str) -> EmployeeBoard:
                 quest.points,
                 status,
                 quest.evidence_required,
+                review_note,
+                quest.approver,
             )
-            for quest, status in rows
+            for quest, status, review_note in rows
         ),
         key=lambda mission: (EMPLOYEE_ORDER.get(mission.status, 9), mission.title),
     )
@@ -102,6 +106,7 @@ class PendingMission:
     quest_key: str = ""
     approver: str = ""
     evidence: str | None = None
+    review_note: str | None = None  # por qué el agente pidió que decida una persona
 
 
 @dataclass(frozen=True)
@@ -149,6 +154,7 @@ def manager_board(session: Session | None = None, manager_key: str | None = None
                 QuestRow.key,
                 QuestRow.approver,
                 latest_evidence,
+                QuestAssignment.review_note,
             )
             .join(Person, QuestAssignment.person_id == Person.id)
             .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)

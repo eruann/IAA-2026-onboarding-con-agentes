@@ -84,6 +84,9 @@ class QuestAssignment(Base):
         server_default=func.now(),
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Lo que dijo el agente en su última revisión: qué falta (incompleta) o por qué
+    # pidió que decida una persona. Vacío si no la revisó el agente.
+    review_note: Mapped[str | None] = mapped_column(Text)
 
 
 class Evidence(Base):
