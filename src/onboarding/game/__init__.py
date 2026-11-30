@@ -16,6 +16,13 @@ from onboarding.game.board import (
     manager_board,
 )
 from onboarding.game.data import sync_game_data
+from onboarding.game.missions import (
+    CAN_SUBMIT,
+    Decision,
+    MissionError,
+    decide_mission,
+    submit_evidence,
+)
 from onboarding.game.people import PersonCard, list_people
 from onboarding.game.points import level_for
 from onboarding.game.quests import (
@@ -36,13 +43,16 @@ from onboarding.game.tone import Tone
 
 # recorrido: juego-interfaz
 __all__ = [
+    "CAN_SUBMIT",
     "MAX_QUESTS",
     "MIN_QUESTS",
     "REVIEW_COLUMNS",
     "STATUS_LABELS",
+    "Decision",
     "EmployeeBoard",
     "ManagerBoard",
     "MissionCard",
+    "MissionError",
     "PendingMission",
     "PersonCard",
     "Quest",
@@ -50,6 +60,7 @@ __all__ = [
     "RewardError",
     "Tone",
     "check_quests",
+    "decide_mission",
     "employee_board",
     "field_problems",
     "is_positive_int",
@@ -61,5 +72,6 @@ __all__ = [
     "redeem",
     "redemption_history",
     "review_rows",
+    "submit_evidence",
     "sync_game_data",
 ]

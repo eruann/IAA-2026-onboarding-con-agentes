@@ -11,9 +11,18 @@ existe (el Empleado, sus misiones, puntos y nivel; el Jefe, el panel) y dejan
 marcado lo que falta.
 """
 
+from collections.abc import Awaitable, Callable
+
 from nicegui import run, ui
 
-from onboarding.game import STATUS_LABELS, EmployeeBoard, employee_board
+from onboarding.game import (
+    CAN_SUBMIT,
+    STATUS_LABELS,
+    EmployeeBoard,
+    MissionError,
+    employee_board,
+    submit_evidence,
+)
 from onboarding.llm import model_catalog
 from onboarding.ui.chat import chat
 from onboarding.ui.layout import load_session, page_frame, setup_page, sidebar
@@ -27,8 +36,13 @@ STATUS_COLORS = {
 }
 
 
-def _employee_board(board: EmployeeBoard) -> None:
-    """Nivel, puntos y una tarjeta por misión."""
+# Entregar una misión: recibe la key de la misión y el texto de la evidencia
+OnSubmit = Callable[[str, str], Awaitable[None]]
+
+
+def _employee_board(board: EmployeeBoard, on_submit: OnSubmit | None = None) -> None:
+    """Nivel, puntos y una tarjeta por misión; con `on_submit`, las pendientes y las
+    rechazadas se pueden entregar desde la tarjeta."""
     with ui.row().classes("items-center gap-3"):
         ui.badge(board.level, color="primary").classes("text-subtitle2 q-pa-sm")
         ui.label(f"{board.earned} puntos ganados · {board.available} para canjear").classes(
@@ -49,8 +63,20 @@ def _employee_board(board: EmployeeBoard) -> None:
             ui.badge(label, color=color)
             ui.label(mission.description).classes("texto-suave")
             ui.label(f"Evidencia: {mission.evidence_required}").classes("text-caption")
-    # TODO(experiencia): entregar la evidencia desde acá (Evidence), el canje con
-    # los puntos disponibles y el dial de tono. Hoy el tablero solo muestra.
+            if on_submit is not None and mission.status in CAN_SUBMIT:
+                evidence = (
+                    ui.textarea(placeholder="Contá qué hiciste y qué lo prueba")
+                    .props("outlined autogrow dense")
+                    .classes("w-full")
+                )
+                ui.button(
+                    "Entregar",
+                    # Los valores por defecto fijan esta misión y este campo
+                    on_click=lambda key=mission.key, field=evidence: on_submit(
+                        key, field.value or ""
+                    ),
+                ).props("unelevated dense")
+    # TODO(experiencia): el canje con los puntos disponibles y el dial de tono.
 
 
 async def _screen(title: str, manager: bool):
@@ -100,5 +126,23 @@ async def employee_screen() -> None:
             chat(models, model_select, prefs["name"])
         with ui.column().classes("w-1/2 gap-2"):
             ui.label("Mis misiones").classes("text-h6")
-            board = await run.io_bound(employee_board, prefs["person"])
-            _employee_board(board)
+            board_column = ui.column().classes("w-full gap-2")
+
+    person_key = prefs["person"]
+
+    async def show_board() -> None:
+        board = await run.io_bound(employee_board, person_key)
+        board_column.clear()
+        with board_column:
+            _employee_board(board, submit)
+
+    async def submit(quest_key: str, text: str) -> None:
+        try:
+            await run.io_bound(submit_evidence, person_key, quest_key, text)
+        except MissionError as error:
+            ui.notify(str(error), type="warning")
+            return
+        ui.notify("Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.", type="positive")
+        await show_board()
+
+    await show_board()

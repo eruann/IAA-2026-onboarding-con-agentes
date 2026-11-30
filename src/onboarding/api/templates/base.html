@@ -50,6 +50,17 @@
       .empty { color: var(--muted); font-style: italic; }
       table { border-collapse: collapse; width: 100%; }
       th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--border); }
+      td.evidence { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .notice {
+        background: var(--surface-bg); border: 1px solid var(--heading);
+        border-radius: 8px; padding: .75rem 1rem;
+      }
+      .decision { display: flex; gap: .5rem; flex-wrap: wrap; }
+      .decision button {
+        padding: .35rem .8rem; border-radius: 999px; font: inherit; cursor: pointer;
+        border: 1px solid var(--heading); background: var(--heading); color: var(--surface-bg);
+      }
+      .decision button.secondary { background: transparent; color: var(--heading); }
       header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
       .theme-toggle {
         display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
