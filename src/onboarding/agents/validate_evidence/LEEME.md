@@ -47,7 +47,11 @@ juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
 - `game/rewards.py`: catálogo, canje (descuenta puntos) e historial. Ya funciona:
   `list_rewards`, `redeem` y `redemption_history`. El canje rechaza premios que
   superan el saldo disponible y registra cada gasto en `redemptions`.
-- `game/tone.py`: el dial de tono existe como opción; falta que cambie los textos.
+- `game/tone.py`: el dial de tono. La empresa lo elige con `TONE` en el `.env`
+  (`serious`, `balanced` o `playful`) y cambia los textos de la pantalla del
+  Empleado, nunca las reglas. **Ya funciona.**
+- `game/transparency.py` → `stored_data`: lo que la base guarda de una persona,
+  para la ventana "Qué guarda el asistente sobre vos". **Ya funciona.**
 - `bot/`: `/misiones` en Slack y la aprobación de un clic. Pendiente.
 - `data/quests.yaml` y `data/rewards.yaml`, junto con PM.
 
@@ -74,10 +78,11 @@ premio, ajustalas (tienen su test en `checks_test.py`).
    Falta el motivo del rechazo del jefe y una pantalla propia para Mesa de Ayuda
    (hoy sus misiones las decide el jefe).
 5. `/misiones` en Slack.
-6. El dial de tono y la pantalla de transparencia (qué captura el agente).
-7. Desde la pantalla del Empleado (`/ui/empleado`, tablero en `game/board.py`):
-   el dial de tono. Entregar la evidencia de una misión y canjear puntos (con
-   confirmación e historial) ya funcionan.
+6. Dial de tono y transparencia: ya funcionan. Falta, con Grafo, que la
+   transparencia liste lo que la red informal guarde de cada persona (hoy no se
+   guarda), y si se quiere, mapa y avatares para el tono lúdico.
+7. Pantalla del Empleado (`/ui/empleado`): entregar la evidencia, canjear puntos
+   (con confirmación e historial), el tono y la transparencia ya funcionan.
 8. Quién es jefe de quién: `data/people.yaml` declara `is_manager` y `manager_key`
    según `corpus/organigrama.md`. El seed los guarda en `people`; la entrada ofrece
    la pantalla del jefe solo a quienes tienen `is_manager: true`, y el panel

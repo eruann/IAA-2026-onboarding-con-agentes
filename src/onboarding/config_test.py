@@ -41,3 +41,13 @@ def test_slack_deshabilitado_si_los_tokens_estan_vacios() -> None:
 
 def test_slack_habilitado_con_ambos_tokens() -> None:
     assert Settings(slack_bot_token="xoxb-test", slack_signing_secret="secreto").slack_enabled
+
+
+@pytest.mark.parametrize("vacio", ["", "   "])
+def test_tono_vacio_es_el_de_siempre(vacio: str) -> None:
+    assert Settings(tone=vacio).tone == "balanced"
+
+
+def test_tono_que_no_existe_da_error() -> None:
+    with pytest.raises(ValueError):
+        Settings(tone="fiesta")

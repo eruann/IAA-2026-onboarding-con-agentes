@@ -21,17 +21,22 @@ from nicegui import run, ui
 from onboarding.agents.validate_evidence import review_evidence
 from onboarding.game import (
     CAN_SUBMIT,
+    LEARNED,
+    NOT_STORED,
     STATUS_LABELS,
     EmployeeBoard,
     MissionError,
     RewardError,
     RewardOption,
+    StoredData,
     apply_agent_review,
     employee_board,
     redeem,
     redemption_history,
     reward_options,
+    stored_data,
     submit_evidence,
+    tone_text,
 )
 from onboarding.llm import get_structured_model, model_catalog
 from onboarding.ui.chat import chat
@@ -92,19 +97,25 @@ def _employee_board(
     on_submit: OnSubmit | None = None,
     on_shop: Callable[[], Awaitable[None]] | None = None,
     history: list[dict] | None = None,
+    on_privacy: Callable[[], Awaitable[None]] | None = None,
 ) -> None:
-    """Nivel, puntos y una tarjeta por misión. Con `on_submit`, las pendientes y las
-    rechazadas se pueden entregar desde la tarjeta; con `on_shop`, un botón abre el
-    catálogo de canje; `history` es lo ya canjeado."""
+    """Nivel, puntos y una tarjeta por misión, con los textos del tono de la empresa.
+    Con `on_submit`, las pendientes y las rechazadas se pueden entregar desde la
+    tarjeta; con `on_shop`, un botón abre el catálogo de canje; `history` es lo ya
+    canjeado; con `on_privacy`, un botón muestra qué guarda el asistente."""
     with ui.row().classes("items-center gap-3"):
-        ui.badge(board.level, color="primary").classes("text-subtitle2 q-pa-sm")
-        ui.label(f"{board.earned} puntos ganados · {board.available} para canjear").classes(
+        ui.badge(tone_text("level", level=board.level), color="primary").classes(
+            "text-subtitle2 q-pa-sm"
+        )
+        ui.label(tone_text("points", earned=board.earned, available=board.available)).classes(
             "texto-suave"
         )
         if on_shop is not None:
             ui.button("Canjear puntos", on_click=on_shop).props("outline dense")
+        if on_privacy is not None:
+            ui.button("Qué guarda el asistente sobre vos", on_click=on_privacy).props("flat dense")
     if not board.missions:
-        ui.label("Todavía no tenés misiones asignadas.").classes("texto-suave")
+        ui.label(tone_text("no_missions")).classes("texto-suave")
     for mission in board.missions:
         label = STATUS_LABELS.get(mission.status, mission.status)
         if mission.status == "rejected":
@@ -127,7 +138,7 @@ def _employee_board(
                     .classes("w-full")
                 )
                 ui.button(
-                    "Entregar",
+                    tone_text("submit"),
                     # Los valores por defecto fijan esta misión y este campo
                     on_click=lambda key=mission.key, field=evidence: on_submit(
                         key, field.value or ""
@@ -140,7 +151,60 @@ def _employee_board(
             ui.label(f"{item['title']} · {item['points_spent']} pts · {date}").classes(
                 "texto-suave"
             )
-    # TODO(experiencia): el dial de tono.
+
+
+def _date(value: datetime) -> str:
+    return value.strftime("%d/%m/%Y")
+
+
+def _privacy_dialog(data: StoredData) -> ui.dialog:
+    """La ventana de transparencia: lo que la base guarda de la persona, lo que no se
+    guarda y lo que el asistente aprende de las conversaciones."""
+    with ui.dialog() as dialog, ui.card().classes("w-full").style("max-width: 40rem"):
+        ui.label("Qué guarda el asistente sobre vos").classes("text-h6")
+
+        ui.label("Tus datos en la empresa").classes("text-subtitle1 text-weight-medium")
+        for name, value in data.profile:
+            ui.label(f"{name}: {value}").classes("texto-suave")
+
+        ui.label("Tus evidencias").classes("text-subtitle1 text-weight-medium q-mt-sm")
+        if not data.evidences:
+            ui.label("Todavía no entregaste ninguna.").classes("texto-suave")
+        for evidence in data.evidences:
+            ui.label(f"{evidence.quest} · {_date(evidence.submitted_at)}").classes("text-caption")
+            ui.label(evidence.text).classes("texto-suave")
+
+        ui.label("Quién decidió sobre tus misiones").classes(
+            "text-subtitle1 text-weight-medium q-mt-sm"
+        )
+        if not data.decisions:
+            ui.label("Todavía nadie decidió sobre tus misiones.").classes("texto-suave")
+        for decision in data.decisions:
+            line = f"{decision.quest}: {decision.decision} por {decision.by}"
+            ui.label(f"{line} · {_date(decision.decided_at)}").classes("texto-suave")
+            if decision.note:
+                ui.label(f"Lo que dijo el agente: {decision.note}").classes("text-caption")
+
+        ui.label("Tus canjes").classes("text-subtitle1 text-weight-medium q-mt-sm")
+        if not data.redemptions:
+            ui.label("Todavía no canjeaste nada.").classes("texto-suave")
+        for redemption in data.redemptions:
+            ui.label(
+                f"{redemption.reward} · {redemption.points} pts · {_date(redemption.created_at)}"
+            ).classes("texto-suave")
+
+        ui.label("Lo que no se guarda").classes("text-subtitle1 text-weight-medium q-mt-sm")
+        for item in NOT_STORED:
+            ui.label(f"• {item}").classes("texto-suave")
+
+        ui.label("Lo que el asistente aprende de las conversaciones").classes(
+            "text-subtitle1 text-weight-medium q-mt-sm"
+        )
+        ui.label(LEARNED).classes("texto-suave")
+
+        with ui.row().classes("w-full justify-end"):
+            ui.button("Cerrar", on_click=dialog.close).props("flat")
+    return dialog
 
 
 async def _confirm_redeem(option: RewardOption) -> bool:
@@ -234,7 +298,7 @@ async def employee_screen() -> None:
             ui.label("Chat").classes("text-h6")
             chat(models, model_select, prefs["name"])
         with ui.column().classes("w-1/2 gap-2"):
-            ui.label("Mis misiones").classes("text-h6")
+            ui.label(tone_text("board_title")).classes("text-h6")
             board_column = ui.column().classes("w-full gap-2")
             # Las ventanas del canje cuelgan de acá y no del tablero: así recargar el
             # tablero no las cierra
@@ -250,7 +314,14 @@ async def employee_screen() -> None:
         approvers.update({mission.key: mission.approver for mission in board.missions})
         board_column.clear()
         with board_column:
-            _employee_board(board, submit, open_catalog, history)
+            _employee_board(board, submit, open_catalog, history, open_privacy)
+
+    async def open_privacy() -> None:
+        data = await run.io_bound(stored_data, person_key)
+        if data is None:
+            ui.notify("No encontramos tus datos.", type="warning")
+            return
+        _privacy_dialog(data).open()
 
     async def open_catalog() -> None:
         nonlocal catalog
@@ -287,9 +358,7 @@ async def employee_screen() -> None:
             ui.notify(str(error), type="warning")
             return
         if approvers.get(quest_key) != "agent":
-            ui.notify(
-                "Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.", type="positive"
-            )
+            ui.notify(tone_text("submitted"), type="positive")
         else:
             try:
                 verdict, note = await run.io_bound(_agent_review, person_key, quest_key, text)
@@ -303,15 +372,11 @@ async def employee_screen() -> None:
                 logger.exception("No se pudo guardar el veredicto del agente")
                 verdict, note = "needs_review", ""
             if verdict == "approved":
-                ui.notify(
-                    "El agente revisó tu evidencia y recomienda aprobarla. "
-                    "Ahora la confirma tu jefe.",
-                    type="positive",
-                )
+                ui.notify(tone_text("agent_recommends"), type="positive")
             elif verdict == "incomplete":
                 ui.notify(f"Te falta algo: {note}", type="warning", multi_line=True)
             else:
-                ui.notify("Listo: tu evidencia quedó entregada. La va a revisar tu jefe.")
+                ui.notify(tone_text("submitted"))
         await show_board()
 
     await show_board()

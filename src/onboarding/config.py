@@ -11,6 +11,8 @@ from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LLMProvider = Literal["fake", "openrouter", "openai_compat"]
+# El tono del juego que elige la empresa (ver game/tone.py): solo cambia textos
+ToneName = Literal["serious", "balanced", "playful"]
 
 
 # recorrido: configuracion
@@ -45,6 +47,9 @@ class Settings(BaseSettings):
     # se pide; en prod, sin clave los talleres quedan desactivados.
     admin_password: SecretStr | None = None
 
+    # Tono del juego para toda la empresa: serious, balanced o playful
+    tone: ToneName = "balanced"
+
     @field_validator(
         "openrouter_api_key",
         "openai_compat_api_key",
@@ -60,6 +65,14 @@ class Settings(BaseSettings):
         # Slack se monta con tokens vacíos y el control de "falta la key" no salta.
         if isinstance(value, str) and not value.strip():
             return None
+        return value
+
+    @field_validator("tone", mode="before")
+    @classmethod
+    def empty_tone_means_default(cls, value: object) -> object:
+        # `TONE=` vacío en el .env o en Render: el tono de siempre
+        if isinstance(value, str) and not value.strip():
+            return "balanced"
         return value
 
     @field_validator("openrouter_models", "ollama_models", mode="before")

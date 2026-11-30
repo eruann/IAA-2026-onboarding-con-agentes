@@ -48,13 +48,16 @@ from onboarding.game.rewards import (
     redemption_history,
     reward_options,
 )
-from onboarding.game.tone import Tone
+from onboarding.game.tone import Tone, current_tone, tone_text
+from onboarding.game.transparency import LEARNED, NOT_STORED, StoredData, stored_data
 
 # recorrido: juego-interfaz
 __all__ = [
     "CAN_SUBMIT",
+    "LEARNED",
     "MAX_QUESTS",
     "MIN_QUESTS",
+    "NOT_STORED",
     "REVIEW_COLUMNS",
     "STATUS_LABELS",
     "AgentVerdict",
@@ -69,9 +72,11 @@ __all__ = [
     "QuestStatus",
     "RewardError",
     "RewardOption",
+    "StoredData",
     "Tone",
     "apply_agent_review",
     "check_quests",
+    "current_tone",
     "decide_mission",
     "employee_board",
     "field_problems",
@@ -85,6 +90,8 @@ __all__ = [
     "redemption_history",
     "review_rows",
     "reward_options",
+    "stored_data",
     "submit_evidence",
     "sync_game_data",
+    "tone_text",
 ]
