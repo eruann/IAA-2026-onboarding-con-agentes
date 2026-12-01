@@ -822,3 +822,23 @@ def test_importar_no_pisa_el_grafo_que_ya_esta(en_la_base: Session, tmp_path: Pa
 def test_importar_sin_archivo_no_hace_nada(en_la_base: Session, tmp_path: Path) -> None:
     assert import_json(tmp_path / "no-esta.json").startswith("No hay grafo para importar")
     assert load_graph() == {"nodes": [], "edges": []}
+
+
+@pytest.mark.db
+def test_importar_no_pisa_lo_que_otro_guardo_mientras_esperaba(
+    en_la_base: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "grafo.json"
+    _grafo_con_de_todo(path)
+    otro = {"nodes": [{"id": "diego", "type": "person", "name": "Diego"}], "edges": []}
+    lock = store._lock
+
+    def otro_guarda_mientras_espera(session: Session) -> None:
+        # Mientras la importación espera el lock, otro guardado termina primero
+        lock(session)
+        store._replace(session, otro)
+
+    monkeypatch.setattr(store, "_lock", otro_guarda_mientras_espera)
+
+    assert import_json(path).startswith("La base ya tiene un grafo")
+    assert load_graph() == otro

@@ -32,7 +32,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
 
 from onboarding.db.session import session_scope
 from onboarding.knowledge.informal_network.models import GraphEdge, GraphNode
@@ -137,14 +138,19 @@ def import_json(path: Path | None = None) -> str:
     path = path or LEGACY_JSON
     if not path.exists():
         return f"No hay grafo para importar en {path}."
-    current = _load_tables()
-    if current["nodes"] or current["edges"]:
-        return (
-            f"La base ya tiene un grafo ({len(current['nodes'])} nodos, "
-            f"{len(current['edges'])} relaciones): no importo encima."
-        )
     graph = json.loads(path.read_text(encoding="utf-8"))
-    _save_tables(graph)
+    # Mirar si está vacía y escribir, en la misma transacción y con el lock de los
+    # guardados: si alguien guarda a la vez, o termina antes (y no se importa) o
+    # espera a que termine la importación. Nunca se pisa lo que guardó otro
+    with session_scope(commit=True) as session:
+        _lock(session)
+        nodes = session.scalar(select(func.count()).select_from(_NODES))
+        edges = session.scalar(select(func.count()).select_from(_EDGES))
+        if nodes or edges:
+            return (
+                f"La base ya tiene un grafo ({nodes} nodos, {edges} relaciones): no importo encima."
+            )
+        _replace(session, graph)
     return (
         f"Importé {len(graph['nodes'])} nodos y {len(graph['edges'])} relaciones "
         f"de {path} a la base."
@@ -707,15 +713,22 @@ def _save_tables(graph: dict) -> None:
     cambia nada. Dos que llegan a la vez se hacen de a una; la segunda deja su versión
     (igual que con el JSON, ver ADR 0015)."""
     with session_scope(commit=True) as session:
-        session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _SAVE_LOCK})
-        session.execute(_EDGES.delete())
-        session.execute(_NODES.delete())
-        if graph["nodes"]:
-            session.execute(
-                _NODES.insert(), [_node_row(n, i) for i, n in enumerate(graph["nodes"])]
-            )
-        if graph["edges"]:
-            session.execute(_EDGES.insert(), [_edge_row(e) for e in graph["edges"]])
+        _lock(session)
+        _replace(session, graph)
+
+
+def _lock(session: Session) -> None:
+    # Se suelta solo al terminar la transacción
+    session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _SAVE_LOCK})
+
+
+def _replace(session: Session, graph: dict) -> None:
+    session.execute(_EDGES.delete())
+    session.execute(_NODES.delete())
+    if graph["nodes"]:
+        session.execute(_NODES.insert(), [_node_row(n, i) for i, n in enumerate(graph["nodes"])])
+    if graph["edges"]:
+        session.execute(_EDGES.insert(), [_edge_row(e) for e in graph["edges"]])
 
 
 def _node_row(node: dict, position: int) -> dict:
