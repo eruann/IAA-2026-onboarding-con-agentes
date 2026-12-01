@@ -3,8 +3,8 @@
 # construya, pruebe o entienda el producto (talleres, diagramas, guías).
 # No es parte del producto.
 
-"""Ver el grafo: una página interactiva con el grafo real (data/informal_network.json),
-que el taller de Grafo muestra embebida.
+"""Ver el grafo: una página interactiva con el grafo real (el de la base, tablas nodes y
+edges), que el taller de Grafo muestra embebida.
 
 `graph_data` arma los nodos y las aristas ya listos para dibujar (nombres, colores y
 estilo de línea según el estado); `graph_page.js` los dibuja con Cytoscape: se

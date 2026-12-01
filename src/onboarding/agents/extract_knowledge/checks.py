@@ -348,7 +348,8 @@ def ground_truth_problems() -> list[str]:
 def run_ground_truth(model: BaseChatModel | None = None) -> str:
     """Pasa las conversaciones de prueba, en orden y una por vez, por el agente
     completo (extracción, personas, guardado), sobre un grafo vacío aparte, y mide la
-    cobertura de lo que quedó. No toca data/informal_network.json. El grafo que quedó
+    cobertura de lo que quedó. No toca el grafo de la base: trabaja sobre un JSON
+    temporal (`GRAPH_PATH` apuntando a un archivo). El grafo que quedó
     se guarda en eval/runs/. Gasta: unas 3 o 4 llamadas al modelo por conversación."""
     problems = ground_truth_problems()
     if problems:

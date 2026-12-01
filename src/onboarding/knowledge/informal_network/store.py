@@ -2,10 +2,14 @@
 # Este archivo es parte del producto: el asistente de onboarding que se
 # entrega y se evalúa.
 
-"""Grafo de la red informal guardado en un JSON. Titular: rol Grafo cultural y datos.
+"""Grafo de la red informal. Titular: rol Grafo cultural y datos.
 
-Es provisorio: persiste lo que se extrae hasta que estén las tablas nodes/edges
-(models.py). Usa los mismos nombres de campos para que la migración sea directa.
+Se guarda en las tablas nodes y edges (models.py, ADR 0015). El código trabaja con el
+grafo entero como un diccionario ({"nodes": [...], "edges": [...]}): `load_graph` lo
+arma desde las tablas y cada función que cambia algo lo vuelve a guardar entero, en
+una transacción (`_save_graph`). Con una ruta (o `GRAPH_PATH` apuntando a un archivo)
+el mismo diccionario va a un JSON: así los tests y la medición de cobertura trabajan
+sobre un grafo aparte, sin tocar la base.
 
 Al dar de alta una relación:
 - si ya está, no se hace nada;
@@ -24,14 +28,25 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from sqlalchemy import select, text
+
+from onboarding.db.session import session_scope
+from onboarding.knowledge.informal_network.models import GraphEdge, GraphNode
 from onboarding.knowledge.informal_network.triples import KnowledgeTriple
 from onboarding.paths import DATA_DIR
 
-GRAPH_PATH = DATA_DIR / "informal_network.json"
+# Dónde está el grafo. Sin ruta (lo normal), en las tablas. Con una ruta, en ese JSON:
+# los tests y la medición de cobertura la apuntan a un archivo aparte
+GRAPH_PATH: Path | None = None
+# Donde estaba el grafo antes de las tablas: `import_json` lo trae a la base
+LEGACY_JSON = DATA_DIR / "informal_network.json"
+# Dos guardados a la vez se hacen de a uno: sin esto, el segundo choca con las filas
+# que acaba de escribir el primero. Un número cualquiera, propio de este módulo
+_SAVE_LOCK = 4_271_001
 
 PENDING = 0  # una persona tiene que confirmarla
 CONFIRMED = 1
@@ -95,10 +110,45 @@ class SaveReport:
 
 
 def load_graph(path: Path | None = None) -> dict:
+    """El grafo entero, {"nodes": [...], "edges": [...]}: de las tablas o, con una ruta
+    (o `GRAPH_PATH`), de ese JSON."""
     path = path or GRAPH_PATH
+    if path is None:
+        return _load_tables()
     if not path.exists():
         return {"nodes": [], "edges": []}
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _save_graph(graph: dict, path: Path | None) -> None:
+    """Guarda el grafo entero donde se lee: en las tablas o en ese JSON."""
+    path = path or GRAPH_PATH
+    if path is None:
+        _save_tables(graph)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def import_json(path: Path | None = None) -> str:
+    """Trae a las tablas un grafo guardado en JSON (por defecto, el de antes de las
+    tablas: data/informal_network.json). Solo si las tablas están vacías: no mezcla
+    dos grafos ni pisa el que ya está. Devuelve qué hizo."""
+    path = path or LEGACY_JSON
+    if not path.exists():
+        return f"No hay grafo para importar en {path}."
+    current = _load_tables()
+    if current["nodes"] or current["edges"]:
+        return (
+            f"La base ya tiene un grafo ({len(current['nodes'])} nodos, "
+            f"{len(current['edges'])} relaciones): no importo encima."
+        )
+    graph = json.loads(path.read_text(encoding="utf-8"))
+    _save_tables(graph)
+    return (
+        f"Importé {len(graph['nodes'])} nodos y {len(graph['edges'])} relaciones "
+        f"de {path} a la base."
+    )
 
 
 def save_triples(triples: list[KnowledgeTriple], path: Path | None = None) -> SaveReport:
@@ -109,8 +159,7 @@ def save_triples(triples: list[KnowledgeTriple], path: Path | None = None) -> Sa
     edges = [_add(graph, triple, now, report) for triple in triples]
     # Al final: un conflicto con una relación posterior cambia el estado de una anterior
     report.statuses = [None if edge is None else edge["status"] for edge in edges]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _save_graph(graph, path)
     return report
 
 
@@ -135,8 +184,7 @@ def save_tool(
         nodes = [node]
     for node in nodes:
         node.setdefault("attributes", {}).update({"tool": tool, "tool_evidence": evidence})
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _save_graph(graph, path)
 
     names = {n["id"]: n["name"] for n in graph["nodes"]}
     return [
@@ -240,7 +288,7 @@ def rename_person(person_id: str, new: str, path: Path | None = None) -> bool:
     if node is None or not new.strip():
         return False
     node["name"] = new
-    path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _save_graph(graph, path)
     return True
 
 
@@ -285,8 +333,7 @@ def save_possible_match(
         edge["history"].append({"status": edge["status"], "evidence": evidence, "at": now})
         if score > edge["weight"]:
             edge["weight"], edge["confidence"] = score, confidence
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _save_graph(graph, path)
     return edge
 
 
@@ -392,7 +439,7 @@ def review(edge_id: int, approve: bool, path: Path | None = None) -> str:
         if rivals:
             _close_conflicts(graph, edge_id)
 
-    path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _save_graph(graph, path)
     return message
 
 
@@ -409,7 +456,7 @@ def set_organization(person_id: str, organization: str, path: Path | None = None
     if node is None or not organization.strip():
         return False
     node.setdefault("attributes", {})["organization"] = organization.strip()
-    path.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _save_graph(graph, path)
     return True
 
 
@@ -632,3 +679,109 @@ def _new_edge(
     }
     graph["edges"].append(edge)
     return edge
+
+
+# --- Tablas (ADR 0015): el mismo diccionario, guardado en nodes y edges -------------
+
+_NODES, _EDGES = GraphNode.__table__, GraphEdge.__table__
+# Las relaciones que salen de la extracción llevan siempre criticidad y si son
+# exclusivas; las que arma el grafo (may_be_same, contradicts), no
+_EXTRACTED = set(_RELATION_NAMES)
+
+
+def _load_tables() -> dict:
+    """El grafo de las tablas, con la misma forma que el JSON: los nodos en el orden
+    en que entraron y las relaciones por id."""
+    with session_scope() as session:
+        nodes = session.execute(select(_NODES).order_by(_NODES.c.position, _NODES.c.id))
+        nodes = nodes.mappings().all()
+        edges = session.execute(select(_EDGES).order_by(_EDGES.c.id)).mappings().all()
+        return {
+            "nodes": [_node_dict(row) for row in nodes],
+            "edges": [_edge_dict(row) for row in edges],
+        }
+
+
+def _save_tables(graph: dict) -> None:
+    """Reemplaza el grafo de las tablas por este, en una transacción: o queda todo o no
+    cambia nada. Dos que llegan a la vez se hacen de a una; la segunda deja su versión
+    (igual que con el JSON, ver ADR 0015)."""
+    with session_scope(commit=True) as session:
+        session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _SAVE_LOCK})
+        session.execute(_EDGES.delete())
+        session.execute(_NODES.delete())
+        if graph["nodes"]:
+            session.execute(
+                _NODES.insert(), [_node_row(n, i) for i, n in enumerate(graph["nodes"])]
+            )
+        if graph["edges"]:
+            session.execute(_EDGES.insert(), [_edge_row(e) for e in graph["edges"]])
+
+
+def _node_row(node: dict, position: int) -> dict:
+    return {
+        "id": node["id"],
+        "type": node["type"],
+        "name": node["name"],
+        "attributes": node.get("attributes", {}),
+        "position": position,
+    }
+
+
+def _node_dict(row) -> dict:
+    node = {"id": row["id"], "type": row["type"], "name": row["name"]}
+    if row["attributes"]:  # en el JSON, un nodo sin atributos no tiene la clave
+        node["attributes"] = row["attributes"]
+    return node
+
+
+def _edge_row(edge: dict) -> dict:
+    return {
+        "id": edge["id"],
+        "source_id": edge["source"],
+        "relation": edge["relation"],
+        "target_id": edge["target"],
+        "evidence": edge["evidence"],
+        "criticality": edge.get("criticality"),
+        "status": edge["status"],
+        "exclusive": bool(edge.get("exclusive", False)),
+        "inferred": bool(edge.get("inferred", False)),
+        "review_note": edge.get("review_note"),
+        "weight": edge.get("weight"),
+        "confidence": edge.get("confidence"),
+        "history": edge["history"],
+        "created_at": _as_datetime(edge["created_at"]),
+    }
+
+
+def _edge_dict(row) -> dict:
+    """La arista con las mismas claves que tenía en el JSON: las opcionales, solo si
+    tienen algo."""
+    edge = {
+        "id": row["id"],
+        "source": row["source_id"],
+        "relation": row["relation"],
+        "target": row["target_id"],
+        "evidence": row["evidence"],
+        "status": row["status"],
+        "history": row["history"],
+        "created_at": _as_text(row["created_at"]),
+    }
+    if row["relation"] in _EXTRACTED:
+        edge["criticality"], edge["exclusive"] = row["criticality"], row["exclusive"]
+    for name in ("review_note", "weight", "confidence"):
+        if row[name] is not None:
+            edge[name] = row[name]
+    if row["inferred"]:
+        edge["inferred"] = True
+    return edge
+
+
+def _as_datetime(value: str) -> datetime:
+    # El grafo guarda la hora como texto y sin zona; la tabla, con zona: se toma UTC
+    moment = datetime.fromisoformat(value)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def _as_text(moment: datetime) -> str:
+    return moment.astimezone(UTC).replace(tzinfo=None).isoformat(timespec="seconds")

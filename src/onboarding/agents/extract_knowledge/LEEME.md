@@ -54,8 +54,10 @@
 - `knowledge/informal_network/triples.py` → `KnowledgeTriple`: la forma de una
   relación, lo que el resto del sistema usa de tu parte.
 - `knowledge/informal_network/store.py` → `save_triples` / `load_graph`: guardan
-  el grafo en `data/informal_network.json` hasta que estén las tablas. Evitan
-  duplicados, marcan pendiente lo que se niega y unen con un nodo `conflict` dos
+  el grafo en las tablas `nodes` y `edges` de Postgres (ADR 0015; el grafo que
+  tenías en `data/informal_network.json` se trae una vez con
+  `docker compose run --rm app python -m onboarding.knowledge.informal_network importar-json`).
+  Evitan duplicados, marcan pendiente lo que se niega y unen con un nodo `conflict` dos
   relaciones exclusivas que chocan. Tu agente ya guarda ahí lo que extrae.
   `save_possible_match` vincula con una arista `may_be_same` a dos personas que
   pueden ser la misma, con su peso, para que alguien lo valide. `rename_person`
@@ -165,8 +167,8 @@ conversaciones de prueba (`eval/informal_network_conversations.yaml`).
   qué hizo y te muestra lo que queda; lo que no pongas sigue pendiente. Si escribís
   la organización, se guarda en la persona de esas relaciones a la que le falte,
   aunque la relación se rechace.
-- **Ver el grafo**: una página embebida con el grafo real
-  (`data/informal_network.json`), dibujada con Cytoscape. Las personas, los temas,
+- **Ver el grafo**: una página embebida con el grafo real (el de la base),
+  dibujada con Cytoscape. Las personas, los temas,
   los procesos y las organizaciones son nodos de distinto color, y cada relación
   es una flecha con su `#id`: llena si está confirmada, rayada si está pendiente y
   naranja si es una duda de "¿misma persona?" y violeta si es deducida (con su

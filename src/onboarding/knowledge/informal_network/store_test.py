@@ -1,14 +1,22 @@
-"""El grafo en JSON se prueba sobre un archivo temporal: nada toca data/."""
+"""La lógica del grafo se prueba sobre un JSON temporal (nada toca data/ ni la base).
+Al final, los de las tablas (`db`): el mismo grafo guardado en nodes y edges, dentro
+de una transacción que se revierte."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+from sqlalchemy.orm import Session
 
+from onboarding.knowledge.informal_network import store
+from onboarding.knowledge.informal_network.models import GraphEdge, GraphNode
 from onboarding.knowledge.informal_network.store import (
     CONFIRMED,
     PENDING,
     REJECTED,
     SaveReport,
+    import_json,
     load_graph,
     pending_reviews,
     rename_person,
@@ -672,3 +680,145 @@ def test_un_error_de_tipeo_de_una_letra_igual_encuentra_la_cosa(tmp_path: Path) 
     assert "tablero-de-gestio" not in {n["id"] for n in load_graph(path)["nodes"]}
     # Dos letras de diferencia ya es otra cosa
     assert save_tool("tablero de gesti", "Superset", con_tipeo, path) == []
+
+
+# --- El grafo en las tablas (ADR 0015) ---------------------------------------------
+
+
+@pytest.fixture
+def en_la_base(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Session:
+    """El grafo en las tablas, sin ruta: `store` usa la sesión del test (que se revierte
+    al final) y arranca con las tablas vacías, haya lo que haya en la base local."""
+
+    @contextmanager
+    def misma_sesion(session: Session | None = None, commit: bool = False) -> Iterator[Session]:
+        yield db_session
+
+    monkeypatch.setattr(store, "GRAPH_PATH", None)
+    monkeypatch.setattr(store, "session_scope", misma_sesion)
+    db_session.execute(GraphEdge.__table__.delete())
+    db_session.execute(GraphNode.__table__.delete())
+    return db_session
+
+
+def _grafo_con_de_todo(path: Path) -> dict:
+    """Un grafo en JSON con todo lo que sabe escribir store.py: dos relaciones
+    exclusivas que chocan (nodo conflict y aristas contradicts), una deducida con nota,
+    una duda de identidad con su peso, atributos de persona y una herramienta."""
+    save_triples(
+        [
+            _triple("Diego", exclusive=True, evidence="Diego es el único que compra lápices."),
+            _triple("Ana", exclusive=True, evidence="Ana es la única que compra lápices."),
+            KnowledgeTriple(
+                "Ana",
+                "knows_about",
+                "Excel",
+                "Ana hizo la tabla dinámica.",
+                "low",
+                needs_review=True,
+                review_note="deducido: la tabla es de un Excel",
+                inferred=True,
+                subject_position="Analista",
+                subject_organization="Farmalog Sur",
+            ),
+        ],
+        path,
+    )
+    save_possible_match("Diego F", "Diego", "Diego F nos llamó.", 0.7, 0.5, path)
+    save_tool("compra de lápices", "SAP", "La compra de lápices se carga en SAP.", path)
+    return load_graph(path)
+
+
+@pytest.mark.db
+def test_en_la_base_sin_grafo_esta_vacio(en_la_base: Session) -> None:
+    assert load_graph() == {"nodes": [], "edges": []}
+
+
+@pytest.mark.db
+def test_el_grafo_vuelve_de_la_base_igual_que_entro(en_la_base: Session, tmp_path: Path) -> None:
+    path = tmp_path / "grafo.json"
+    graph = _grafo_con_de_todo(path)
+    # Que el grafo de prueba de verdad tenga de todo
+    assert {"conflict", "person", "process", "topic"} <= {n["type"] for n in graph["nodes"]}
+    assert {"contradicts", "may_be_same", "owns_process", "knows_about"} <= {
+        e["relation"] for e in graph["edges"]
+    }
+
+    assert import_json(path).startswith("Importé")
+
+    # Mismos nodos en el mismo orden, mismas aristas con las mismas claves y valores
+    assert load_graph() == graph
+
+
+@pytest.mark.db
+def test_en_la_base_se_guarda_y_se_revisa(en_la_base: Session) -> None:
+    save_triples([_triple(criticality="medium")])
+    (pendiente,) = pending_reviews()
+
+    review(pendiente.edge_id, approve=True)
+
+    (edge,) = load_graph()["edges"]
+    assert edge["status"] == CONFIRMED
+    assert edge["history"][-1]["evidence"] == "revisión: aprobada"
+
+
+@pytest.mark.db
+def test_en_la_base_unificar_personas_borra_una_y_mueve_sus_relaciones(
+    en_la_base: Session,
+) -> None:
+    save_triples([_triple("Diego F", object="compra de resmas")])
+    save_triples([_triple("Diego")])
+    duda = save_possible_match("Diego F", "Diego", "Diego F nos llamó.", 0.9, 0.8)
+
+    review(duda["id"], approve=True)
+
+    graph = load_graph()
+    assert "diego-f" not in {n["id"] for n in graph["nodes"]}
+    assert {(e["source"], e["target"]) for e in graph["edges"]} == {
+        ("diego", "compra-de-resmas"),
+        ("diego", "compra-de-lapices"),
+    }
+
+
+@pytest.mark.db
+def test_en_la_base_cerrar_un_conflicto_borra_su_nodo_y_sus_aristas(en_la_base: Session) -> None:
+    save_triples(
+        [
+            _triple("Diego", exclusive=True, evidence="Diego es el único que compra lápices."),
+            _triple("Ana", exclusive=True, evidence="Ana es la única que compra lápices."),
+        ]
+    )
+    rival = next(e for e in load_graph()["edges"] if e["source"] == "diego")
+
+    review(rival["id"], approve=True)
+
+    graph = load_graph()
+    assert "conflict" not in {n["type"] for n in graph["nodes"]}
+    assert "contradicts" not in {e["relation"] for e in graph["edges"]}
+
+
+@pytest.mark.db
+def test_en_la_base_entra_un_tema_de_nombre_largo(en_la_base: Session) -> None:
+    # El nombre de un tema lo escribe el modelo: no hay largo máximo
+    tema = "cómo recuperar " + "el comprobante de una transferencia devuelta " * 8
+
+    save_triples([KnowledgeTriple("Ariel", "knows_about", tema, "Ariel sabe.", "low")])
+
+    assert tema in {n["name"] for n in load_graph()["nodes"]}
+
+
+@pytest.mark.db
+def test_importar_no_pisa_el_grafo_que_ya_esta(en_la_base: Session, tmp_path: Path) -> None:
+    path = tmp_path / "grafo.json"
+    _grafo_con_de_todo(path)
+    save_triples([_triple()])
+    before = load_graph()
+
+    assert import_json(path).startswith("La base ya tiene un grafo")
+    assert load_graph() == before
+
+
+@pytest.mark.db
+def test_importar_sin_archivo_no_hace_nada(en_la_base: Session, tmp_path: Path) -> None:
+    assert import_json(tmp_path / "no-esta.json").startswith("No hay grafo para importar")
+    assert load_graph() == {"nodes": [], "edges": []}
