@@ -39,7 +39,6 @@ QUEST_FIELDS = tuple(field.name for field in dataclasses.fields(Quest))
 APPROVERS = get_args(Approver)
 
 
-# TODO(experiencia + pm): llegar a las 6-8 misiones del TP en data/quests.yaml.
 def quests_in_data() -> list[dict]:
     """Las misiones de data/quests.yaml, tal cual están escritas."""
     return load_data_yaml("quests.yaml", required=True)
