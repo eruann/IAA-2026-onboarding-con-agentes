@@ -81,8 +81,14 @@ def _nodo(node_id: str, node_type: str = "person") -> GraphNode:
 
 
 def _arista(relation: str = "knows_about", **campos) -> GraphEdge:
+    # El id lo pone store.py (la base no lo numera): uno que no use el grafo local
     return GraphEdge(
-        source_id="diego", relation=relation, target_id="excel", evidence="Diego sabe.", **campos
+        id=1_000_000,
+        source_id="diego",
+        relation=relation,
+        target_id="excel",
+        evidence="Diego sabe.",
+        **campos,
     )
 
 
@@ -93,7 +99,7 @@ def test_una_relacion_se_guarda_con_sus_valores_por_defecto(db_session: Session)
     db_session.add(_arista(criticality="low"))
     db_session.flush()
 
-    edge = db_session.scalars(select(GraphEdge)).one()
+    edge = db_session.get(GraphEdge, 1_000_000)
     assert (edge.status, edge.exclusive, edge.inferred, edge.history) == (0, False, False, [])
     assert edge.created_at is not None
     assert db_session.get(GraphNode, "diego").attributes == {}
@@ -128,4 +134,5 @@ def test_al_borrar_un_nodo_se_van_sus_relaciones(db_session: Session) -> None:
     db_session.flush()
     db_session.expire_all()
 
-    assert db_session.scalars(select(GraphEdge)).all() == []
+    # Solo las de diego: la base local puede tener otro grafo
+    assert db_session.scalars(select(GraphEdge).where(GraphEdge.source_id == "diego")).all() == []

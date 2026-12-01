@@ -111,7 +111,8 @@ class GraphEdge(Base):
         Index("ix_edges_target_id", "target_id"),
     )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Lo pone store.py (el más alto + 1), igual que en el JSON: la base no lo numera
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     # Si se borra un nodo (se unificó con otro, o se cerró un conflicto), sus
     # relaciones se van con él
     source_id: Mapped[str] = mapped_column(
