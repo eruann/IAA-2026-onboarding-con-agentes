@@ -174,3 +174,19 @@ def test_premio_con_costo_mal_cargado_no_se_canjea(monkeypatch: pytest.MonkeyPat
 def test_el_error_de_canje_sigue_siendo_un_value_error() -> None:
     # Quien ya atrapaba ValueError sigue andando
     assert issubclass(rewards.RewardError, ValueError)
+
+
+def test_las_opciones_dicen_cuanto_falta_para_cada_premio(monkeypatch: pytest.MonkeyPatch) -> None:
+    catalog = [
+        {"key": "course", "title": "Curso", "cost": 100},
+        {"key": "coffee", "title": "Café", "cost": 40},
+        {"key": "broken", "title": "Roto", "cost": 0},
+    ]
+    monkeypatch.setattr(rewards, "load_data_yaml", lambda name, required=False: catalog)
+
+    options = rewards.reward_options(60)
+
+    assert [(o.key, o.missing, o.affordable) for o in options] == [
+        ("coffee", 0, True),
+        ("course", 40, False),
+    ]
