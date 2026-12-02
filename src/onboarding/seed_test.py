@@ -38,8 +38,12 @@ def data_dir(tmp_path, monkeypatch: pytest.MonkeyPatch):
 
 
 def _assignments(session: Session, person: Person) -> int:
+    # Solo la misión de prueba: la base local puede traer otras de un seed anterior,
+    # y el seed asigna a cada ingresante todas las misiones de la base
     return session.scalar(
-        select(func.count(QuestAssignment.id)).where(QuestAssignment.person_id == person.id)
+        select(func.count(QuestAssignment.id))
+        .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)
+        .where(QuestAssignment.person_id == person.id, QuestRow.key == "seed-test-quest")
     )
 
 
