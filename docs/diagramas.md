@@ -546,8 +546,9 @@ flowchart LR
 
     subgraph GAME["game"]
       direction TB
-      PEOPLE["<b>people</b><br/>key · slack_user_id<br/>area · is_newcomer"]
-      QUESTS["<b>quests</b><br/>key · points · approver"]
+      POSITIONS["<b>positions</b><br/>key · title · area<br/>reports_to"]
+      PEOPLE["<b>people</b><br/>key (legajo) · slack_user_id<br/>position_id · is_newcomer"]
+      QUESTS["<b>quests</b><br/>key · points · approver<br/>approver_position_id"]
       ASSIGN["<b>quest_assignments</b><br/>status · completed_at"]
       EVID["<b>evidence</b><br/>text · url"]
       APPR["<b>approvals</b><br/>approved_by · approver_type<br/>decision · decided_at"]
@@ -573,6 +574,9 @@ flowchart LR
       CALLS["<b>llm_calls</b> ✔ existe<br/>purpose · model<br/>input_tokens · output_tokens<br/>latency_ms"]
     end
 
+    POSITIONS -- "1 : N reports_to" --> POSITIONS
+    POSITIONS -- "1 : N ocupan" --> PEOPLE
+    POSITIONS -- "1 : N aprueba" --> QUESTS
     PEOPLE -- "1 : N" --> ASSIGN
     QUESTS -- "1 : N" --> ASSIGN
     ASSIGN -- "1 : N" --> EVID
@@ -582,7 +586,7 @@ flowchart LR
     NODES -- "1 : N destino" --> EDGES
     DOCS -- "1 : N" --> CHUNKS
 
-    PEOPLE <-. "misma key, sin FK" .-> NODES
+    PEOPLE <-. "sin vínculo: el grafo usa el nombre" .-> NODES
     DOCS <-. "por key" .-> NODES
   end
   style FONDO fill:#fef9c3,stroke:#fef9c3
@@ -594,7 +598,7 @@ flowchart LR
 | Tablas | Módulo dueño | Estado |
 |---|---|---|
 | `llm_calls` | `llm` (Plataforma) | **existe** (migración 0002) |
-| `people`, `quests`, `quest_assignments`, `evidence`, `approvals`, `redemptions` | `game` (Experiencia) | diseñadas |
+| `positions`, `people`, `quests`, `quest_assignments`, `evidence`, `approvals`, `redemptions` | `game` (Experiencia) | diseñadas |
 | `nodes`, `edges` | `knowledge.informal_network` (Grafo cultural) | diseñadas |
 | `documents`, `chunks` | `knowledge.rag` (RAG) | diseñadas; la dimensión del vector espera el ADR 0005 |
 

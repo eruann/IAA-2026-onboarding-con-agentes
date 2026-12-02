@@ -39,7 +39,8 @@ las pruebas, en las tres secciones de siempre. La prueba ad hoc está en
 
 1. Que el nodo devuelva las misiones con la forma de `Quest` (`game/quests.py`),
    en el formato de `data/quests.yaml`: `key`, `title`, `description`, `points`,
-   `approver` (`manager`, `helpdesk` o `agent`) y `evidence_required`.
+   `approver` (`manager`, `position` o `agent`; con `position`, también
+   `approver_position`, el puesto de `data/positions.yaml`) y `evidence_required`.
 2. Que use `retrieve` para leer la documentación del puesto y `who_knows_about`
    para saber a quién involucrar. Mientras no estén, se simulan en los tests.
 3. Que respete el criterio del TP: puntos por aprender y recorrer la

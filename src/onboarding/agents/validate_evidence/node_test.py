@@ -22,6 +22,15 @@ QUESTS = [
         "approver": "manager",
         "evidence_required": "Con quién almorzaste y qué aprendiste.",
     },
+    {
+        "key": "t-puesto",
+        "title": "Pedir la casilla",
+        "description": "Pedí tu casilla de mail.",
+        "points": 20,
+        "approver": "position",
+        "approver_position": "T-MESA",
+        "evidence_required": "El primer mail.",
+    },
 ]
 
 
@@ -55,6 +64,21 @@ def test_si_aprueba_el_jefe_el_agente_solo_recomienda(structured_llm) -> None:
 
     assert review.verdict == "needs_review"
     assert "Recomiendo aprobarla" in review.reason and "tu jefe" in review.reason
+
+
+def test_si_aprueba_un_puesto_el_agente_lo_nombra(structured_llm, tmp_path, monkeypatch) -> None:
+    (tmp_path / "positions.yaml").write_text(
+        "- key: T-MESA\n  title: Referente de Mesa de Ayuda\n  area: Sistemas\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("onboarding.paths.DATA_DIR", tmp_path)
+
+    review = review_evidence(
+        "Mandé el primer mail.", model=structured_llm(_output("t-puesto", "approved"))
+    )
+
+    assert review.verdict == "needs_review"
+    assert review.reason.endswith("La decisión es de Referente de Mesa de Ayuda.")
 
 
 def test_incompleta_dice_que_falta(structured_llm) -> None:

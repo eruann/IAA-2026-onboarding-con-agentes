@@ -6,6 +6,7 @@ from onboarding import paths
 from onboarding.game.quests import (
     QUEST_FIELDS,
     REVIEW_COLUMNS,
+    approver_label,
     check_quests,
     field_problems,
     is_positive_int,
@@ -37,7 +38,7 @@ def test_marca_campos_puntos_aprobador_y_keys_repetidas() -> None:
     assert "extra no se usa" in problems
     assert "key repetida" in problems
     assert "points tiene que ser un entero mayor que cero" in problems
-    assert "approver tiene que ser manager, helpdesk, agent" in problems
+    assert "approver tiene que ser manager, position, agent" in problems
 
 
 def test_las_ayudas_de_las_reglas() -> None:
@@ -46,6 +47,34 @@ def test_las_ayudas_de_las_reglas() -> None:
     assert field_problems({"key": "x"}, ("key",), seen) == ["key repetida"]
     assert is_positive_int(3) and not is_positive_int(0) and not is_positive_int(True)
     assert QUEST_FIELDS == tuple(QUEST)
+
+
+def test_approver_position_va_solo_con_approver_position() -> None:
+    sin_puesto = {**QUEST, "approver": "position"}
+    con_puesto = {**QUEST, "key": "b", "approver": "position", "approver_position": "P1"}
+    puesto_de_mas = {**QUEST, "key": "c", "approver_position": "P1"}
+
+    problems = check_quests([sin_puesto, con_puesto, puesto_de_mas])
+
+    assert problems[0] == ["approver position necesita approver_position (el puesto)"]
+    assert problems[1] == []
+    assert problems[2] == ["approver_position solo va con approver position"]
+
+
+def test_quien_aprueba_dicho_para_el_ingresante(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(paths, "DATA_DIR", tmp_path)
+    (tmp_path / "positions.yaml").write_text(
+        "- key: P1\n  title: Referente de Mesa de Ayuda\n  area: Sistemas\n", encoding="utf-8"
+    )
+
+    assert approver_label(QUEST) == "tu jefe"
+    assert approver_label({**QUEST, "approver": "agent"}) == "el agente"
+    assert approver_label({"approver": "position", "approver_position": "P1"}) == (
+        "Referente de Mesa de Ayuda"
+    )
+    assert approver_label({"approver": "position", "approver_position": "P9"}) == (
+        "la persona a cargo de ese puesto"
+    )
 
 
 def test_lee_las_misiones_de_data(tmp_path: Path, monkeypatch) -> None:

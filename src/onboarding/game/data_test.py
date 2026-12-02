@@ -3,18 +3,21 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from onboarding.game.data import sync_game_data
-from onboarding.game.models import Person, QuestAssignment, QuestRow
+from onboarding.game.models import Person, Position, QuestAssignment, QuestRow
+from onboarding.game.people import org_chart_problems
 from onboarding.paths import load_data_yaml
 
+POSITIONS = [
+    # El de arriba viene después a propósito: reports_to se resuelve en otra vuelta
+    {"key": "data-test-analista", "title": "Analista", "area": "X", "reports_to": "data-test-jefa"},
+    {"key": "data-test-jefa", "title": "Jefa", "area": "X"},
+]
 PEOPLE = [
     {
         "key": "data-test-nuevo",
         "name": "Nuevo",
-        "role": "Analista",
-        "area": "X",
+        "position": "data-test-analista",
         "is_newcomer": True,
-        "is_manager": False,
-        "manager_key": "data-test-manager",
     }
 ]
 QUESTS = [
@@ -29,10 +32,14 @@ QUESTS = [
 ]
 
 
+def _position(session: Session, key: str) -> Position:
+    return session.scalar(select(Position).where(Position.key == key))
+
+
 @pytest.mark.db
-def test_carga_personas_y_misiones_y_asigna_sin_duplicar(db_session: Session) -> None:
-    sync_game_data(db_session, PEOPLE, QUESTS)
-    sync_game_data(db_session, PEOPLE, QUESTS)
+def test_carga_puestos_personas_y_misiones_y_asigna_sin_duplicar(db_session: Session) -> None:
+    sync_game_data(db_session, POSITIONS, PEOPLE, QUESTS)
+    sync_game_data(db_session, POSITIONS, PEOPLE, QUESTS)
 
     person = db_session.scalar(select(Person).where(Person.key == "data-test-nuevo"))
     quest = db_session.scalar(select(QuestRow).where(QuestRow.key == "data-test-mision"))
@@ -42,54 +49,44 @@ def test_carga_personas_y_misiones_y_asigna_sin_duplicar(db_session: Session) ->
         )
     )
     assert assignments == 1
+    assert person.position.key == "data-test-analista"
+    assert person.position.reports_to == _position(db_session, "data-test-jefa").id
 
 
 @pytest.mark.db
-def test_si_cambian_los_datos_actualiza_la_persona_y_la_mision(db_session: Session) -> None:
-    sync_game_data(db_session, PEOPLE, QUESTS)
+def test_si_cambian_los_datos_actualiza_puesto_persona_y_mision(db_session: Session) -> None:
+    sync_game_data(db_session, POSITIONS, PEOPLE, QUESTS)
 
-    people = [{**PEOPLE[0], "name": "Otro", "role": "Líder", "area": "Y", "is_newcomer": False}]
-    quests = [{**QUESTS[0], "title": "Misión nueva", "points": 25}]
-    people[0]["is_manager"] = True
-    people[0]["manager_key"] = None
-    sync_game_data(db_session, people, quests)
+    positions = [
+        {"key": "data-test-analista", "title": "Analista Sr.", "area": "Y"},
+        POSITIONS[1],
+    ]
+    people = [{**PEOPLE[0], "name": "Otro", "is_newcomer": False, "position": "data-test-jefa"}]
+    quests = [
+        {
+            **QUESTS[0],
+            "title": "Misión nueva",
+            "points": 25,
+            "approver": "position",
+            "approver_position": "data-test-jefa",
+        }
+    ]
+    sync_game_data(db_session, positions, people, quests)
 
     person = db_session.scalar(select(Person).where(Person.key == "data-test-nuevo"))
     quest = db_session.scalar(select(QuestRow).where(QuestRow.key == "data-test-mision"))
-    assert (
-        person.name,
-        person.role,
-        person.area,
-        person.is_newcomer,
-        person.is_manager,
-        person.manager_key,
-    ) == (
-        "Otro",
-        "Líder",
-        "Y",
-        False,
-        True,
-        None,
-    )
-    assert (quest.title, quest.points) == ("Misión nueva", 25)
+    analista = _position(db_session, "data-test-analista")
+    jefa = _position(db_session, "data-test-jefa")
+    assert (person.name, person.is_newcomer, person.position_id) == ("Otro", False, jefa.id)
+    assert (analista.title, analista.area, analista.reports_to) == ("Analista Sr.", "Y", None)
+    assert (quest.title, quest.points, quest.approver_position_id) == ("Misión nueva", 25, jefa.id)
 
 
-def test_la_jefatura_de_people_yaml_es_coherente() -> None:
+def test_el_organigrama_de_data_es_coherente() -> None:
+    positions = load_data_yaml("positions.yaml", required=True)
     people = load_data_yaml("people.yaml", required=True)
-    by_key = {person["key"]: person for person in people}
-    for person in people:
-        manager_key = person.get("manager_key")
-        if manager_key is None:
-            continue
-        assert manager_key != person["key"], f"{person['key']} es su propio jefe"
-        assert manager_key in by_key, f"{person['key']}: no existe {manager_key}"
-        assert by_key[manager_key].get("is_manager") is True, (
-            f"{person['key']} reporta a {manager_key}, que no tiene is_manager: true"
-        )
-        # Subiendo por la línea de reporte no se vuelve a pasar por nadie
-        seen = {person["key"]}
-        current = manager_key
-        while current is not None:
-            assert current not in seen, f"ciclo en la línea de reporte de {person['key']}"
-            seen.add(current)
-            current = by_key[current].get("manager_key")
+    quests = load_data_yaml("quests.yaml", required=True)
+
+    assert org_chart_problems(positions, people, quests) == []
+    keys = [person["key"] for person in people]
+    assert len(keys) == len(set(keys)), "hay legajos repetidos"

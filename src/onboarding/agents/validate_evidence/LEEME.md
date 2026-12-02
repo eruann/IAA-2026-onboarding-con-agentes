@@ -16,7 +16,7 @@ juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
 
 - `node.py` → `review_evidence`: el veredicto sobre una evidencia (aprobada,
   revisión humana o incompleta, con lo que falta), con sus instrucciones en
-  `review_prompt.md`. Una misión que aprueba el jefe o Mesa de Ayuda nunca queda
+  `review_prompt.md`. Una misión que aprueba el jefe o un puesto nunca queda
   aprobada por el agente: pasa a revisión humana como recomendación. La evidencia
   viaja entre etiquetas `<evidencia>` y el prompt dice que lo de adentro no son
   instrucciones. El nodo le cuenta el veredicto a la persona con `prompt.md`.
@@ -26,7 +26,8 @@ juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
 - `api/routes/panel.py` y `api/templates/panel/`: el panel del jefe, con
   ingresantes, misiones pendientes y la evidencia entregada. El jefe aprueba o
   rechaza con un clic todo lo que espera aprobación en su línea de reporte (las
-  suyas, las de Mesa de Ayuda y las del agente, con lo que recomendó).
+  suyas, las de un puesto como Mesa de Ayuda y las del agente, con lo que
+  recomendó). Quien ocupa un puesto aprobador ve y decide las misiones de su puesto.
   **Ya funciona.**
 - `game/quests.py`: la forma de una misión (`Quest`), sus estados y sus reglas
   (`check_quests`). **Ya funciona.** El seed avisa si una misión no cumple las
@@ -75,8 +76,8 @@ premio, ajustalas (tienen su test en `checks_test.py`).
    revisión humana y lo decide el jefe.
 3. Canje: catálogo, canjear e historial (`game/rewards.py`).
 4. Aprobar o rechazar con un clic: en el panel ya está, para todas las misiones.
-   Falta el motivo del rechazo del jefe y una pantalla propia para Mesa de Ayuda
-   (hoy sus misiones las decide el jefe).
+   Falta el motivo del rechazo del jefe. Las misiones de un puesto (como Mesa de
+   Ayuda) las decide quien lo ocupa desde el mismo panel, o el jefe si está vacante.
 5. `/misiones` en Slack.
 6. Dial de tono y transparencia: ya funcionan. Falta, con Grafo, que la
    transparencia liste lo que la red informal diga de cada persona si el chat del
@@ -84,10 +85,12 @@ premio, ajustalas (tienen su test en `checks_test.py`).
    si se quiere, mapa y avatares para el tono lúdico.
 7. Pantalla del Empleado (`/ui/empleado`): entregar la evidencia, canjear puntos
    (con confirmación e historial), el tono y la transparencia ya funcionan.
-8. Quién es jefe de quién: `data/people.yaml` declara `is_manager` y `manager_key`
-   según `corpus/organigrama.md`. El seed los guarda en `people`; la entrada ofrece
-   la pantalla del jefe solo a quienes tienen `is_manager: true`, y el panel
-   incluye los ingresantes de toda su línea de reporte.
+8. Quién es jefe de quién: sale de los puestos (ADR 0016). `data/positions.yaml` es
+   el organigrama (`reports_to`) según `corpus/organigrama.md`, y `data/people.yaml`
+   dice qué puesto ocupa cada persona (por legajo). La entrada ofrece la pantalla
+   del jefe a quien tiene puestos a cargo o aprueba misiones por su puesto, y el
+   panel incluye los ingresantes de toda su línea de reporte. Quien entra a un
+   puesto hereda su equipo.
 
 ## Qué probar en el taller
 

@@ -38,7 +38,7 @@ def test_marca_lo_que_no_cierra_en_las_misiones(data) -> None:
     assert "⚠️ Hay 3 misiones: el alcance pide de 6 a 8." in report
     assert "key repetida" in report
     assert "points tiene que ser un entero mayor que cero" in report
-    assert "approver tiene que ser manager, helpdesk, agent" in report
+    assert "approver tiene que ser manager, position, agent" in report
     assert "falta description" in report and "extra no se usa" in report
     assert "**2** con algo para revisar" in report
 

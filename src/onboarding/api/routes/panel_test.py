@@ -67,21 +67,21 @@ def _quest(key: str, title: str) -> QuestRow:
 
 @pytest.mark.db
 def test_panel_muestra_primero_lo_que_espera_aprobacion(
-    db_session: Session, cliente_con_base: TestClient
+    db_session: Session, cliente_con_base: TestClient, add_person
 ) -> None:
-    person = Person(
-        key="panel-test-ingresante",
+    person = add_person(
+        "panel-test-ingresante",
         name="Ingresante de prueba",
-        role="Analista",
+        title="Analista",
         area="Operaciones",
-        is_newcomer=True,
+        newcomer=True,
     )
     # "Armar" va antes que "Conocer" por título: si el panel ordenara solo por
     # título, la pendiente quedaría primero.
     pendiente = _quest("panel-test-pendiente", "Armar el escritorio")
     entregada = _quest("panel-test-entregada", "Conocer el equipo")
     aprobada = _quest("panel-test-aprobada", "Firmar el contrato")
-    db_session.add_all([person, pendiente, entregada, aprobada])
+    db_session.add_all([pendiente, entregada, aprobada])
     db_session.flush()
     db_session.add_all(
         [
@@ -105,41 +105,17 @@ def test_panel_muestra_primero_lo_que_espera_aprobacion(
 
 
 @pytest.mark.db
-def test_panel_filtra_el_equipo_del_jefe(db_session: Session, cliente_con_base: TestClient) -> None:
-    manager = Person(
-        key="panel-test-jefa",
-        name="Jefa de prueba",
-        role="Jefa",
-        area="Operaciones",
-        is_newcomer=False,
-        is_manager=True,
+def test_panel_filtra_el_equipo_del_jefe(
+    db_session: Session, cliente_con_base: TestClient, add_person
+) -> None:
+    manager = add_person("panel-test-jefa", name="Jefa de prueba")
+    team_lead = add_person("panel-test-team-lead", name="Referente del equipo", boss=manager)
+    assigned = add_person(
+        "panel-test-equipo", name="Integrante del equipo", boss=team_lead, newcomer=True
     )
-    team_lead = Person(
-        key="panel-test-team-lead",
-        name="Referente del equipo",
-        role="Referente",
-        area="Operaciones",
-        is_newcomer=False,
-        is_manager=True,
-        manager_key="panel-test-jefa",
-    )
-    assigned = Person(
-        key="panel-test-equipo",
-        name="Integrante del equipo",
-        role="Analista",
-        area="Operaciones",
-        is_newcomer=True,
-        manager_key="panel-test-team-lead",
-    )
-    other = Person(
-        key="panel-test-otro",
-        name="Otra persona",
-        role="Analista",
-        area="Compras",
-        is_newcomer=True,
-    )
+    add_person("panel-test-otro", name="Otra persona", newcomer=True)
     quest = _quest("panel-test-filtered", "Misión del equipo")
-    db_session.add_all([manager, team_lead, assigned, other, quest])
+    db_session.add(quest)
     db_session.flush()
     db_session.add(QuestAssignment(person_id=assigned.id, quest_id=quest.id, status="submitted"))
     db_session.flush()
@@ -153,18 +129,10 @@ def test_panel_filtra_el_equipo_del_jefe(db_session: Session, cliente_con_base: 
 
 @pytest.mark.db
 def test_panel_de_jefe_sin_ingresantes_dice_que_su_equipo_esta_vacio(
-    db_session: Session, cliente_con_base: TestClient
+    db_session: Session, cliente_con_base: TestClient, add_person
 ) -> None:
-    manager = Person(
-        key="panel-test-jefa-sin-equipo",
-        name="Jefa sin equipo",
-        role="Jefa",
-        area="Calidad",
-        is_newcomer=False,
-        is_manager=True,
-    )
-    db_session.add(manager)
-    db_session.flush()
+    manager = add_person("panel-test-jefa-sin-equipo", name="Jefa sin equipo")
+    add_person("panel-test-referente", boss=manager)
 
     response = cliente_con_base.get("/panel", params={"manager_key": manager.key})
 
@@ -174,30 +142,23 @@ def test_panel_de_jefe_sin_ingresantes_dice_que_su_equipo_esta_vacio(
 
 
 @pytest.fixture
-def entregadas(db_session: Session) -> dict:
+def entregadas(db_session: Session, add_person) -> dict:
     """Una jefa con una ingresante que entregó dos misiones: una la aprueba el jefe y
-    la otra, Mesa de Ayuda."""
-    jefa = Person(
-        key="panel-dec-jefa", name="Jefa", role="Jefa", area="X", is_newcomer=False, is_manager=True
-    )
-    ana = Person(
-        key="panel-dec-ana",
-        name="Ana de prueba",
-        role="Analista",
-        area="X",
-        is_newcomer=True,
-        manager_key="panel-dec-jefa",
-    )
+    la otra, el puesto de Mesa de Ayuda."""
+    jefa = add_person("panel-dec-jefa", name="Jefa")
+    ana = add_person("panel-dec-ana", name="Ana de prueba", boss=jefa, newcomer=True)
+    mesa = add_person("panel-dec-mesa-ref", name="Referente de Mesa")
     del_jefe = _quest("panel-dec-jefe", "Almorzar con Logística")
     de_mesa = QuestRow(
         key="panel-dec-mesa",
         title="Pedir la casilla",
         description="Descripción",
         points=10,
-        approver="helpdesk",
+        approver="position",
+        approver_position_id=mesa.position_id,
         evidence_required="Captura",
     )
-    db_session.add_all([jefa, ana, del_jefe, de_mesa])
+    db_session.add_all([del_jefe, de_mesa])
     db_session.flush()
     assignments = [
         QuestAssignment(person_id=ana.id, quest_id=quest.id, status="submitted")
@@ -297,4 +258,4 @@ def test_si_no_se_puede_decidir_el_panel_dice_por_que(
 
     assert entregadas["mesa"].status == "submitted"
     aviso = cliente_con_base.get(response.headers["location"]).text
-    assert "Solo un jefe puede aprobar o rechazar misiones." in aviso
+    assert "Solo un jefe o quien ocupe el puesto que la aprueba puede decidir esta misión." in aviso

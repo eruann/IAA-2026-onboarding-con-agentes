@@ -31,6 +31,9 @@ CAN_SUBMIT = ("pending", "rejected")
 RECOMMENDS_APPROVAL = "Recomienda aprobarla"
 
 
+NOT_ALLOWED = "Solo un jefe o quien ocupe el puesto que la aprueba puede decidir esta misión."
+
+
 class MissionError(ValueError):
     """Lo pedido no se puede hacer. El mensaje es para mostrárselo a la persona."""
 
@@ -85,29 +88,38 @@ def decide_mission(
     decision: Decision,
     session: Session | None = None,
 ) -> None:
-    """El jefe aprueba o rechaza una misión entregada de alguien de su línea de reporte.
+    """Una persona aprueba o rechaza una misión entregada. `manager_key` es quien decide.
 
-    Decide todo lo que quede esperando aprobación: las suyas, las de Mesa de Ayuda y
-    las del agente (con lo que recomendó el agente). Queda registrado que decidió el
-    jefe.
+    Pueden decidir:
+    - un jefe de la línea de reporte del ingresante (según el organigrama de puestos),
+      cualquier misión: las suyas, las de un puesto (si está vacante, no se traba) y
+      las del agente (con lo que recomendó el agente);
+    - quien ocupa hoy el puesto que aprueba una misión `approver: position`.
+
+    En `approvals` queda quién decidió y en qué carácter (`manager` o `position`).
     """
     if decision not in ("approved", "rejected"):
         raise MissionError("La decisión tiene que ser aprobar o rechazar.")
     with session_scope(session, commit=True) as db_session:
-        manager = db_session.scalar(select(Person).where(Person.key == manager_key))
-        if manager is None or not manager.is_manager:
-            raise MissionError("Solo un jefe puede aprobar o rechazar misiones.")
+        decider = db_session.scalar(select(Person).where(Person.key == manager_key))
+        if decider is None:
+            raise MissionError(NOT_ALLOWED)
         team = {person.key for person in team_for_manager(manager_key, db_session)}
-        if person_key not in team:
-            raise MissionError("Esa persona no está en tu equipo.")
         assignment, quest = _assignment(db_session, person_key, quest_key)
+        by_position = (
+            quest.approver == "position"
+            and decider.position_id is not None
+            and decider.position_id == quest.approver_position_id
+        )
+        if not by_position and person_key not in team:
+            raise MissionError("Esa persona no está en tu equipo." if team else NOT_ALLOWED)
         if assignment.status != "submitted":
             raise MissionError(f"«{quest.title}» no está esperando aprobación.")
         db_session.add(
             Approval(
                 assignment_id=assignment.id,
-                approved_by=manager.id,
-                approver_type="manager",
+                approved_by=decider.id,
+                approver_type="position" if by_position else "manager",
                 decision=decision,
             )
         )

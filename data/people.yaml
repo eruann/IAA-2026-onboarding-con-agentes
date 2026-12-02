@@ -1,209 +1,140 @@
 # recorrido: personas
 # Personas de la empresa ficticia: Farmalog Sur.
 # Los nombres coinciden con los que aparecen en corpus/.
+# key: legajo (nunca se reasigna). position: el puesto que ocupa, de positions.yaml;
+# varias personas pueden ocupar el mismo.
 
-- key: ana-ingresante
+- key: E0001
   name: Ana Ruiz
-  area: Operaciones
-  role: Analista de operaciones
+  position: P001
   is_newcomer: true
-  manager_key: jefe-operaciones
 
-- key: veronica-salgado
+- key: E0002
   name: Verónica Salgado
-  area: Dirección General
-  role: Directora General
+  position: P002
   is_newcomer: false
-  is_manager: true
 
-- key: gerente-general
+- key: E0003
   name: Martín Ibarra
-  area: Gerencia General
-  role: Gerente General
+  position: P003
   is_newcomer: false
-  is_manager: true
-  manager_key: veronica-salgado
 
-- key: lorena-quiroga
+- key: E0004
   name: Lorena Quiroga
-  area: Dirección Técnica
-  role: Directora Técnica
+  position: P004
   is_newcomer: false
-  is_manager: true
-  manager_key: veronica-salgado
 
-- key: martin-beltran
+- key: E0005
   name: Martín Beltrán
-  area: Dirección Técnica
-  role: Director Técnico suplente
+  position: P005
   is_newcomer: false
-  is_manager: true
-  manager_key: veronica-salgado
 
-- key: ignacio-pereyra
+- key: E0006
   name: Ignacio Pereyra
-  area: Calidad
-  role: Gerente de Aseguramiento de Calidad
+  position: P006
   is_newcomer: false
-  is_manager: true
-  manager_key: gerente-general
 
-- key: rocio-miranda
+- key: E0007
   name: Rocío Miranda
-  area: Calidad
-  role: Jefa de Control de Calidad y Validaciones
+  position: P007
   is_newcomer: false
-  is_manager: true
-  manager_key: ignacio-pereyra
 
-- key: julian-rearte
+- key: E0008
   name: Julián Rearte
-  area: Calidad
-  role: Analista de QA Sr.
+  position: P008
   is_newcomer: false
-  manager_key: ignacio-pereyra
 
-- key: carla-bianchi
+- key: E0009
   name: Carla Bianchi
-  area: Calidad
-  role: Responsable de Trazabilidad ANMAT
+  position: P009
   is_newcomer: false
-  manager_key: ignacio-pereyra
 
-- key: pablo-dominguez
+- key: E0010
   name: Pablo Domínguez
-  area: Operaciones
-  role: Gerente de Operaciones
+  position: P010
   is_newcomer: false
-  is_manager: true
-  manager_key: gerente-general
 
-- key: jefe-operaciones
+- key: E0011
   name: Marcela Duarte
-  area: Operaciones
-  role: Jefa de Operaciones
+  position: P011
   is_newcomer: false
-  is_manager: true
-  manager_key: pablo-dominguez
 
-- key: sergio-arriaga
+- key: E0012
   name: Sergio Arriaga
-  area: Operaciones
-  role: Jefe de Depósito Sarandí
+  position: P012
   is_newcomer: false
-  is_manager: true
-  manager_key: pablo-dominguez
 
-- key: daniela-foglia
+- key: E0013
   name: Daniela Foglia
-  area: Operaciones
-  role: Supervisora de Cámaras Frías
+  position: P013
   is_newcomer: false
-  is_manager: true
-  manager_key: sergio-arriaga
 
-- key: gaston-ruiz
+- key: E0014
   name: Gastón Ruiz
-  area: Operaciones
-  role: Referente de Seguridad e Higiene
+  position: P014
   is_newcomer: false
-  manager_key: pablo-dominguez
 
-- key: hernan-ledesma
+- key: E0015
   name: Hernán Ledesma
-  area: Logística
-  role: Jefe de Transporte y Distribución
+  position: P015
   is_newcomer: false
-  is_manager: true
-  manager_key: pablo-dominguez
 
-- key: referente-logistica
+- key: E0016
   name: Pablo Sosa
-  area: Logística
-  role: Referente de Logística
+  position: P016
   is_newcomer: false
-  manager_key: hernan-ledesma
 
-- key: silvina-ortega
+- key: E0017
   name: Silvina Ortega
-  area: Compras
-  role: Responsable de Compras y Administración
+  position: P017
   is_newcomer: false
-  is_manager: true
-  manager_key: gerente-general
 
-- key: jefe-compras
+- key: E0018
   name: Diego Fernández
-  area: Compras
-  role: Jefe de Compras
+  position: P018
   is_newcomer: false
-  is_manager: true
-  manager_key: silvina-ortega
 
-- key: nahuel-ferreyra
+- key: E0019
   name: Nahuel Ferreyra
-  area: Sistemas
-  role: Jefe de Sistemas
+  position: P019
   is_newcomer: false
-  is_manager: true
-  manager_key: gerente-general
 
-- key: referente-sistemas
+- key: E0020
   name: Lucía Paredes
-  area: Sistemas
-  role: Referente de Mesa de Ayuda y Sistemas
+  position: P020
   is_newcomer: false
-  manager_key: nahuel-ferreyra
 
-- key: mariana-costas
+- key: E0021
   name: Mariana Costas
-  area: Recursos Humanos
-  role: Responsable de People
+  position: P021
   is_newcomer: false
-  is_manager: true
-  manager_key: gerente-general
 
-- key: jefa-rrhh
+- key: E0022
   name: Romina Castro
-  area: Recursos Humanos
-  role: Jefa de Recursos Humanos
+  position: P022
   is_newcomer: false
-  is_manager: true
-  manager_key: mariana-costas
 
-- key: alejandro-benitez
+- key: E0023
   name: Alejandro Benítez
-  area: Finanzas
-  role: Gerente Financiero
+  position: P023
   is_newcomer: false
-  is_manager: true
-  manager_key: gerente-general
 
-- key: federico-medina
+- key: E0024
   name: Federico Medina
-  area: Finanzas
-  role: Jefe de Tesorería
+  position: P024
   is_newcomer: false
-  is_manager: true
-  manager_key: alejandro-benitez
 
-- key: valeria-acosta
+- key: E0025
   name: Valeria Acosta
-  area: Finanzas
-  role: Analista de Tesorería
+  position: P025
   is_newcomer: false
-  manager_key: federico-medina
 
-- key: tomas-gimenez
+- key: E0026
   name: Tomás Giménez
-  area: Finanzas
-  role: Asistente de Tesorería
+  position: P026
   is_newcomer: false
-  manager_key: federico-medina
 
-- key: natalia-herrera
+- key: E0027
   name: Natalia Herrera
-  area: Finanzas
-  role: Responsable de Impuestos
+  position: P027
   is_newcomer: false
-  manager_key: alejandro-benitez

@@ -2,11 +2,13 @@
 # Misiones de onboarding. Alcance del TP: 6 a 8.
 # TODO(experiencia + pm): ajustar puntos.
 #
-# approver: manager | helpdesk | agent
+# approver: manager | position | agent
+#   manager: cualquier jefe de la línea de reporte del ingresante.
+#   position: quien ocupe approver_position (un puesto de positions.yaml); un jefe
+#   de la línea también puede decidirla, para que no se trabe si está vacante.
 #   agent: el agente revisa la evidencia al entregarla. Si está incompleta, la
 #   devuelve con lo que falta; si no, la recomienda (o pide revisión) y la confirma
 #   el jefe. El agente nunca cierra una misión ni suma puntos.
-#   helpdesk: hoy la decide el jefe desde el panel (no hay pantalla de Mesa de Ayuda).
 # Criterio: se dan puntos por aprender y por recorrer la organización, nunca por
 # rendimiento. Cada misión tiene que poder verificarse con evidencia concreta.
 
@@ -14,7 +16,8 @@
   title: Conseguí tu casilla de mail
   description: Llamá al interno 100 de Mesa de Ayuda y pedí el alta de tu casilla.
   points: 20
-  approver: helpdesk
+  approver: position
+  approver_position: P020
   evidence_required: Captura del primer mail enviado desde tu casilla.
 
 - key: almuerzo-logistica
@@ -49,5 +52,6 @@
   title: Conocé Sigma WMS
   description: Recorré con una persona referente el flujo básico del sistema y ubicá dónde consultar el manual completo.
   points: 30
-  approver: helpdesk
+  approver: position
+  approver_position: P020
   evidence_required: Mencioná una operación aprendida y dónde encontraste el manual.

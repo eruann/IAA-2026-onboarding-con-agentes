@@ -11,12 +11,12 @@ Solo leen. Entregar evidencia y aprobar están en `missions.py`; canjear, en
 
 from dataclasses import dataclass
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from onboarding.db.session import session_scope
 from onboarding.game.models import Evidence, Person, QuestAssignment, QuestRow, Redemption
-from onboarding.game.people import PersonCard, person_card, team_for_manager
+from onboarding.game.people import PersonCard, person_cards, team_for_manager
 from onboarding.game.points import level_for
 from onboarding.game.quests import QuestStatus
 
@@ -36,7 +36,7 @@ class MissionCard:
     status: QuestStatus
     evidence_required: str
     review_note: str | None = None  # lo que dijo el agente (por ejemplo, qué falta)
-    approver: str = ""  # quién la aprueba: manager, helpdesk o agent
+    approver: str = ""  # quién la aprueba: manager, position o agent
 
 
 @dataclass(frozen=True)
@@ -116,28 +116,44 @@ class ManagerBoard:
 
 
 def manager_board(session: Session | None = None, manager_key: str | None = None) -> ManagerBoard:
-    """Misiones pendientes e ingresantes; opcionalmente limita a todo el equipo del jefe."""
+    """Misiones pendientes e ingresantes; opcionalmente, solo lo que le toca a una
+    persona: su equipo (con los reportes indirectos) y las misiones que aprueba su
+    puesto. Sin `manager_key`, todo."""
     with session_scope(session) as db_session:
         team_keys = None
+        approver_position = None
         if manager_key is not None:
             team_keys = {person.key for person in team_for_manager(manager_key, db_session)}
-            if not team_keys:
+            approver_position = db_session.scalar(
+                select(Person.position_id).where(Person.key == manager_key)
+            )
+            approves = approver_position is not None and db_session.scalar(
+                select(func.count(QuestRow.id)).where(
+                    QuestRow.approver_position_id == approver_position
+                )
+            )
+            if not team_keys and not approves:
                 return ManagerBoard(pending=[], newcomers=[])
 
         newcomers_query = select(Person).where(Person.is_newcomer.is_(True))
         if team_keys is not None:
             newcomers_query = newcomers_query.where(Person.key.in_(team_keys))
-        newcomers = [
-            person_card(person)
-            for person in db_session.scalars(newcomers_query.order_by(Person.name)).all()
-        ]
+        newcomers = person_cards(
+            db_session, db_session.scalars(newcomers_query.order_by(Person.name)).all()
+        )
         # El orden lo hace la base: así respeta acentos y mayúsculas como Postgres
         pending_conditions = [
             Person.is_newcomer.is_(True),
             QuestAssignment.status.in_(MANAGER_ORDER),
         ]
         if team_keys is not None:
-            pending_conditions.append(Person.key.in_(team_keys))
+            # Lo de su equipo, y lo que aprueba su puesto aunque no sea de su equipo
+            by_position = (
+                QuestRow.approver_position_id == approver_position
+                if approver_position is not None
+                else false()
+            )
+            pending_conditions.append(or_(Person.key.in_(team_keys), by_position))
         latest_evidence = (
             select(Evidence.text)
             .where(Evidence.assignment_id == QuestAssignment.id)

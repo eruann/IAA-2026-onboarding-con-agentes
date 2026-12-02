@@ -26,9 +26,11 @@ desactivados.
 
 - Se puede mostrar el asistente como lo usaría la empresa, sin Slack.
 - Los talleres son opcionales en la demo: nadie gasta modelo sin la clave.
-- La relación de jefatura se declara en `data/people.yaml` con `is_manager` y
-  `manager_key`. El seed la sincroniza a `people`; la entrada habilita el tablero
-  del jefe según ese dato y el panel filtra por su línea de reporte completa.
+- La relación de jefatura sale del organigrama de puestos (`data/positions.yaml`,
+  ver [ADR 0016](0016-personas-y-puestos.md), que reemplazó `is_manager` y
+  `manager_key`). La entrada habilita el tablero del jefe a quien tiene puestos a
+  cargo o aprueba misiones por su puesto, y el panel filtra por su línea de reporte
+  completa.
 - La sesión sigue en el navegador (`localStorage`): elegir una persona no es
   autenticarse. Alcanza para una demo con una empresa ficticia, no para datos
   reales.

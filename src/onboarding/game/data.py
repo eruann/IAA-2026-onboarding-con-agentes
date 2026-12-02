@@ -2,7 +2,7 @@
 # Este archivo es parte del producto: el asistente de onboarding que se
 # entrega y se evalúa.
 
-"""Carga las personas y misiones de data/*.yaml en las tablas del juego.
+"""Carga los puestos, las personas y las misiones de data/*.yaml en las tablas del juego.
 
 La usa el seed. Es idempotente: actualiza por `key` y no duplica asignaciones.
 """
@@ -10,11 +10,30 @@ La usa el seed. Es idempotente: actualiza por `key` y no duplica asignaciones.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from onboarding.game.models import Person, QuestAssignment, QuestRow
+from onboarding.game.models import Person, Position, QuestAssignment, QuestRow
 
 
-def sync_game_data(session: Session, people: list[dict], quests: list[dict]) -> None:
-    """Personas y misiones a la base; cada ingresante queda con todas las misiones."""
+def sync_game_data(
+    session: Session, positions: list[dict], people: list[dict], quests: list[dict]
+) -> None:
+    """Puestos, personas y misiones a la base; cada ingresante queda con todas las
+    misiones. Un `reports_to`, `position` o `approver_position` que no existe queda
+    vacío (el seed avisa antes con `org_chart_problems`)."""
+    positions_by_key = {row.key: row for row in session.scalars(select(Position)).all()}
+    for data in positions:
+        position = positions_by_key.get(data["key"])
+        if position is None:
+            position = Position(key=data["key"])
+            session.add(position)
+            positions_by_key[position.key] = position
+        position.title = data["title"]
+        position.area = data["area"]
+    session.flush()
+    # Segunda vuelta: el puesto de arriba puede venir después en el archivo
+    for data in positions:
+        boss = positions_by_key.get(data.get("reports_to") or "")
+        positions_by_key[data["key"]].reports_to = boss.id if boss else None
+
     people_by_key = {person.key: person for person in session.scalars(select(Person)).all()}
     for data in people:
         person = people_by_key.get(data["key"])
@@ -23,22 +42,22 @@ def sync_game_data(session: Session, people: list[dict], quests: list[dict]) -> 
             session.add(person)
             people_by_key[person.key] = person
         person.name = data["name"]
-        person.role = data["role"]
-        person.area = data["area"]
         person.is_newcomer = data["is_newcomer"]
-        person.is_manager = data.get("is_manager", False)
-        person.manager_key = data.get("manager_key")
+        position = positions_by_key.get(data.get("position") or "")
+        person.position_id = position.id if position else None
 
     quests_by_key = {quest.key: quest for quest in session.scalars(select(QuestRow)).all()}
     for data in quests:
+        fields = {key: value for key, value in data.items() if key != "approver_position"}
+        approver_position = positions_by_key.get(data.get("approver_position") or "")
+        fields["approver_position_id"] = approver_position.id if approver_position else None
         quest = quests_by_key.get(data["key"])
         if quest is None:
-            quest_fields = {key: value for key, value in data.items() if key != "key"}
-            quest = QuestRow(key=data["key"], **quest_fields)
+            quest = QuestRow(**fields)
             session.add(quest)
             quests_by_key[quest.key] = quest
         else:
-            for key, value in data.items():
+            for key, value in fields.items():
                 if key != "key":
                     setattr(quest, key, value)
 
