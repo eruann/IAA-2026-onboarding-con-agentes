@@ -48,7 +48,7 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 
 1. Las 6 a 8 misiones del TP en `data/quests.yaml` (hoy hay 4), con PM.
 2. Cargar las misiones desde el YAML (`game/quests.py`).
-3. Canje: catálogo, canjear e historial (`game/rewards.py`).
+3. Canje: catálogo, canje e historial ya funcionan; falta en pantalla (punto 7).
 4. Aprobar o rechazar una misión desde el panel, con un clic.
 5. `/misiones` en Slack.
 6. El dial de tono y la pantalla de transparencia (qué captura el agente).

@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import onboarding.game.rewards as rewards
+from onboarding.game.board import employee_board
 from onboarding.game.models import Person, QuestAssignment, QuestRow, Redemption
 
 CATALOG = [
@@ -79,6 +80,32 @@ def test_canjear_dos_veces_no_permite_gastar_el_mismo_saldo(
         rewards.redeem("t-reward-user", "coffee", db_session)
 
     assert db_session.scalar(select(func.count()).select_from(Redemption)) == 1
+
+
+@pytest.mark.db
+def test_el_saldo_del_canje_es_el_mismo_que_muestra_el_tablero(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _catalog(monkeypatch)
+    person = _person_with_points(db_session, 100)
+    # Una misión entregada pero sin aprobar no suma, ni en el tablero ni en el canje
+    pending = QuestRow(
+        key="t-reward-pending",
+        title="Otra misión",
+        description="Algo",
+        points=50,
+        approver="manager",
+        evidence_required="Una prueba",
+    )
+    db_session.add(pending)
+    db_session.flush()
+    db_session.add(QuestAssignment(person_id=person.id, quest_id=pending.id, status="submitted"))
+    db_session.flush()
+
+    remaining = rewards.redeem("t-reward-user", "coffee", db_session)
+
+    assert remaining == 60
+    assert employee_board("t-reward-user", db_session).available == remaining
 
 
 @pytest.mark.db

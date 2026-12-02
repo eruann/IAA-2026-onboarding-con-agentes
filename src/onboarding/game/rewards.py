@@ -8,11 +8,12 @@ La integración real con un vendedor de beneficios (Bonda, Betterfly) se diseña
 pero no se conecta en este TP.
 """
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from onboarding.db.session import session_scope
-from onboarding.game.models import Person, QuestAssignment, QuestRow, Redemption
+from onboarding.game.board import employee_board
+from onboarding.game.models import Person, Redemption
 from onboarding.paths import load_data_yaml
 
 
@@ -29,8 +30,9 @@ def redeem(person_key: str, reward_key: str, session: Session | None = None) -> 
     """Canjea un premio y devuelve los puntos disponibles que quedan.
 
     Lanza `RewardError` (un `ValueError`) si la persona o el premio no existen, o si
-    no tiene puntos suficientes. La fila de la persona se bloquea durante la operación para que dos
-    canjes concurrentes no gasten el mismo saldo.
+    no tiene puntos suficientes. El saldo es el mismo que muestra el tablero
+    (`employee_board`). La fila de la persona se bloquea durante la operación para
+    que dos canjes concurrentes no gasten el mismo saldo.
     """
     rewards_by_key = {reward.get("key"): reward for reward in list_rewards()}
     reward = rewards_by_key.get(reward_key)
@@ -46,21 +48,9 @@ def redeem(person_key: str, reward_key: str, session: Session | None = None) -> 
         if person is None:
             raise RewardError("No encontramos a esa persona.")
 
-        earned = db_session.scalar(
-            select(func.coalesce(func.sum(QuestRow.points), 0))
-            .select_from(QuestAssignment)
-            .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)
-            .where(
-                QuestAssignment.person_id == person.id,
-                QuestAssignment.status == "approved",
-            )
-        )
-        spent = db_session.scalar(
-            select(func.coalesce(func.sum(Redemption.points_spent), 0)).where(
-                Redemption.person_id == person.id
-            )
-        )
-        available = earned - spent
+        # El saldo sale del tablero, así lo que ve la persona y lo que valida el
+        # canje no se pueden separar
+        available = employee_board(person_key, db_session).available
         if available < cost:
             raise RewardError(
                 f"Te faltan {cost - available} puntos para «{title}»: tenés {available}."
