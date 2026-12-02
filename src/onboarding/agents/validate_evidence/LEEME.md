@@ -79,8 +79,9 @@ premio, ajustalas (tienen su test en `checks_test.py`).
    (hoy sus misiones las decide el jefe).
 5. `/misiones` en Slack.
 6. Dial de tono y transparencia: ya funcionan. Falta, con Grafo, que la
-   transparencia liste lo que la red informal guarde de cada persona (hoy no se
-   guarda), y si se quiere, mapa y avatares para el tono lúdico.
+   transparencia liste lo que la red informal diga de cada persona si el chat del
+   Empleado empieza a alimentarla (hoy va a `answer_question` y no la alimenta), y
+   si se quiere, mapa y avatares para el tono lúdico.
 7. Pantalla del Empleado (`/ui/empleado`): entregar la evidencia, canjear puntos
    (con confirmación e historial), el tono y la transparencia ya funcionan.
 8. Quién es jefe de quién: `data/people.yaml` declara `is_manager` y `manager_key`

@@ -33,3 +33,8 @@ def test_el_tono_sale_de_la_configuracion(name: str, monkeypatch: pytest.MonkeyP
 
     assert current_tone() == Tone(name)
     assert tone_text("board_title") == TEXTS[Tone(name)]["board_title"]
+
+
+def test_el_aviso_de_incompleta_lleva_lo_que_falta_en_todos_los_tonos() -> None:
+    for tone in Tone:
+        assert "Contá dos prácticas." in tone_text("incomplete", tone, note="Contá dos prácticas.")

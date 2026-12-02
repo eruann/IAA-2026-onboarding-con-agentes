@@ -27,19 +27,26 @@ from onboarding.game.models import (
 from onboarding.game.rewards import list_rewards
 
 DECISION_LABELS = {"approved": "Aprobada", "rejected": "Rechazada"}
+# El agente nunca aprueba ni rechaza: solo devuelve una entrega incompleta
+AGENT_DECISION_LABELS = {"rejected": "Incompleta"}
 
 # Lo que el asistente no guarda, o guarda sin datos de la persona
 NOT_STORED = (
     "La conversación del chat: no queda guardada en la base.",
-    "Las llamadas al modelo se registran solo con su costo y su duración, sin tu "
-    "nombre ni lo que escribiste.",
+    "Lo que escribís en el chat y en tus evidencias se manda al proveedor del modelo "
+    "que configuró la empresa, para que pueda responderte o revisarla. Ese proveedor "
+    "tiene su propia política sobre qué guarda.",
+    "Cada llamada al modelo deja una línea en el registro del servidor con el modelo, "
+    "los tokens y la demora, sin tu nombre ni lo que escribiste.",
 )
-# Lo que el asistente aprende de las conversaciones (agente de Grafo)
-# TODO(experiencia + grafo): cuando la red informal se guarde, listar acá lo que
-# dice de esta persona ("sabe de…", "le consultan…") en vez de este aviso.
+# Lo que el asistente aprende de las conversaciones (agente de Grafo). El chat del
+# Empleado hoy va a answer_question y no pasa por extract_knowledge.
+# TODO(experiencia + grafo): si el chat del Empleado alimenta la red informal,
+# listar acá lo que dice de esta persona ("sabe de…", "le consultan…"), con una
+# consulta de onboarding.knowledge, en vez de este aviso.
 LEARNED = (
     "El asistente puede detectar en las conversaciones quién sabe de qué tema, para "
-    "sugerir a quién consultar. Hoy eso no se guarda."
+    "sugerir a quién consultar. Lo que escribís en este chat hoy no se usa para eso."
 )
 
 
@@ -53,10 +60,18 @@ class StoredEvidence:
 @dataclass(frozen=True)
 class StoredDecision:
     quest: str
-    decision: str  # Aprobada o Rechazada
+    decision: str  # Aprobada o Rechazada (del jefe) o Incompleta (del agente)
     by: str  # quién decidió: el nombre del jefe o "El agente"
     decided_at: datetime
-    note: str | None  # lo que dijo el agente, si revisó esa misión
+
+
+@dataclass(frozen=True)
+class StoredNote:
+    """Lo que dijo el agente sobre la última entrega de una misión. Se guarda una
+    sola nota por misión: se borra al volver a entregar y cuando decide el jefe."""
+
+    quest: str
+    note: str
 
 
 @dataclass(frozen=True)
@@ -71,6 +86,7 @@ class StoredData:
     profile: list[tuple[str, str]]  # (dato, valor)
     evidences: list[StoredEvidence]
     decisions: list[StoredDecision]
+    agent_notes: list[StoredNote]
     redemptions: list[StoredRedemption]
 
 
@@ -107,12 +123,13 @@ def stored_data(person_key: str, session: Session | None = None) -> StoredData |
         decisions = [
             StoredDecision(
                 title,
-                DECISION_LABELS.get(decision, decision),
+                (AGENT_DECISION_LABELS if approver_type == "agent" else DECISION_LABELS).get(
+                    decision, decision
+                ),
                 approver_name or "El agente",
                 decided_at,
-                note if approver_type == "agent" else None,
             )
-            for title, decision, approver_type, approver_name, decided_at, note in (
+            for title, decision, approver_type, approver_name, decided_at in (
                 db_session.execute(
                     select(
                         QuestRow.title,
@@ -120,7 +137,6 @@ def stored_data(person_key: str, session: Session | None = None) -> StoredData |
                         Approval.approver_type,
                         approver.name,
                         Approval.decided_at,
-                        QuestAssignment.review_note,
                     )
                     .join(QuestAssignment, Approval.assignment_id == QuestAssignment.id)
                     .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)
@@ -128,6 +144,19 @@ def stored_data(person_key: str, session: Session | None = None) -> StoredData |
                     .where(QuestAssignment.person_id == person.id)
                     .order_by(Approval.decided_at.desc(), Approval.id.desc())
                 )
+            )
+        ]
+
+        agent_notes = [
+            StoredNote(title, note)
+            for title, note in db_session.execute(
+                select(QuestRow.title, QuestAssignment.review_note)
+                .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)
+                .where(
+                    QuestAssignment.person_id == person.id,
+                    QuestAssignment.review_note.is_not(None),
+                )
+                .order_by(QuestAssignment.id)
             )
         ]
 
@@ -141,4 +170,4 @@ def stored_data(person_key: str, session: Session | None = None) -> StoredData |
         StoredRedemption(titles.get(key) or key, points, created_at)
         for key, points, created_at in rows
     ]
-    return StoredData(profile, evidences, decisions, redemptions)
+    return StoredData(profile, evidences, decisions, agent_notes, redemptions)

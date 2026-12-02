@@ -32,6 +32,7 @@ TEXTS: dict[Tone, dict[str, str]] = {
         "no_missions": "Todavía no tenés tareas asignadas.",
         "submit": "Entregar",
         "submitted": "Evidencia entregada. La revisa tu jefe.",
+        "incomplete": "Falta completar la evidencia: {note}",
         "agent_recommends": "El agente revisó la evidencia y recomienda aprobarla. "
         "La confirma tu jefe.",
     },
@@ -42,6 +43,7 @@ TEXTS: dict[Tone, dict[str, str]] = {
         "no_missions": "Todavía no tenés misiones asignadas.",
         "submit": "Entregar",
         "submitted": "Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.",
+        "incomplete": "Te falta algo: {note}",
         "agent_recommends": "El agente revisó tu evidencia y recomienda aprobarla. "
         "Ahora la confirma tu jefe.",
     },
@@ -52,6 +54,7 @@ TEXTS: dict[Tone, dict[str, str]] = {
         "no_missions": "Tu mapa todavía está vacío: pronto llegan tus misiones.",
         "submit": "¡Entregar!",
         "submitted": "🚀 ¡Enviada! Tu jefe la va a revisar.",
+        "incomplete": "🧩 ¡Casi! Te falta algo: {note}",
         "agent_recommends": "🤖 ¡El agente dice que está bien! Ahora tu jefe la confirma "
         "y sumás los puntos.",
     },

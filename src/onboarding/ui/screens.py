@@ -154,7 +154,8 @@ def _employee_board(
 
 
 def _date(value: datetime) -> str:
-    return value.strftime("%d/%m/%Y")
+    """Una fecha de la base (en UTC) como día local: `dd/mm/aaaa`."""
+    return value.astimezone(LOCAL_TIMEZONE).strftime("%d/%m/%Y")
 
 
 def _privacy_dialog(data: StoredData) -> ui.dialog:
@@ -182,8 +183,15 @@ def _privacy_dialog(data: StoredData) -> ui.dialog:
         for decision in data.decisions:
             line = f"{decision.quest}: {decision.decision} por {decision.by}"
             ui.label(f"{line} · {_date(decision.decided_at)}").classes("texto-suave")
-            if decision.note:
-                ui.label(f"Lo que dijo el agente: {decision.note}").classes("text-caption")
+
+        ui.label("Lo que dijo el agente de tu última entrega").classes(
+            "text-subtitle1 text-weight-medium q-mt-sm"
+        )
+        if not data.agent_notes:
+            ui.label("No hay notas del agente guardadas.").classes("texto-suave")
+        for agent_note in data.agent_notes:
+            ui.label(agent_note.quest).classes("text-caption")
+            ui.label(agent_note.note).classes("texto-suave")
 
         ui.label("Tus canjes").classes("text-subtitle1 text-weight-medium q-mt-sm")
         if not data.redemptions:
@@ -193,7 +201,9 @@ def _privacy_dialog(data: StoredData) -> ui.dialog:
                 f"{redemption.reward} · {redemption.points} pts · {_date(redemption.created_at)}"
             ).classes("texto-suave")
 
-        ui.label("Lo que no se guarda").classes("text-subtitle1 text-weight-medium q-mt-sm")
+        ui.label("Lo que no se guarda y a dónde va lo que escribís").classes(
+            "text-subtitle1 text-weight-medium q-mt-sm"
+        )
         for item in NOT_STORED:
             ui.label(f"• {item}").classes("texto-suave")
 
@@ -374,7 +384,7 @@ async def employee_screen() -> None:
             if verdict == "approved":
                 ui.notify(tone_text("agent_recommends"), type="positive")
             elif verdict == "incomplete":
-                ui.notify(f"Te falta algo: {note}", type="warning", multi_line=True)
+                ui.notify(tone_text("incomplete", note=note), type="warning", multi_line=True)
             else:
                 ui.notify(tone_text("submitted"))
         await show_board()
