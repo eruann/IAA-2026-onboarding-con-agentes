@@ -35,15 +35,26 @@ class MissionError(ValueError):
 def _assignment(
     session: Session, person_key: str, quest_key: str
 ) -> tuple[QuestAssignment, QuestRow]:
+    """La asignación, bloqueada hasta el final de la transacción.
+
+    Con el bloqueo, dos pedidos sobre la misma misión (un doble clic, dos jefes a
+    la vez) van de a uno: el segundo espera, lee el estado que dejó el primero y
+    sus chequeos lo frenan. Sin él, los dos verían la misión entregada y los dos
+    la decidirían.
+    """
     row = session.execute(
         select(QuestAssignment, QuestRow)
         .join(Person, QuestAssignment.person_id == Person.id)
         .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)
         .where(Person.key == person_key, QuestRow.key == quest_key)
+        .with_for_update(of=QuestAssignment)
+        # Si la sesión ya tenía la asignación cargada, la pisa con lo que hay en la base
+        .execution_options(populate_existing=True)
     ).first()
     if row is None:
         raise MissionError("Esa persona no tiene esa misión asignada.")
-    return row.tuple()
+    assignment, quest = row
+    return assignment, quest
 
 
 def submit_evidence(
