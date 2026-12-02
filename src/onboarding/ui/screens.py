@@ -13,6 +13,7 @@ marcado lo que falta.
 
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from nicegui import run, ui
 
@@ -44,6 +45,14 @@ STATUS_COLORS = {
 
 # Entregar una misión: recibe la key de la misión y el texto de la evidencia
 OnSubmit = Callable[[str, str], Awaitable[None]]
+
+# La base guarda las fechas en UTC; a la persona se le muestran en su hora
+LOCAL_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
+
+
+def _local_date(iso: str) -> str:
+    """Una fecha ISO de la base (en UTC) como día local: `dd/mm/aaaa`."""
+    return datetime.fromisoformat(iso).astimezone(LOCAL_TIMEZONE).strftime("%d/%m/%Y")
 
 
 def _employee_board(
@@ -93,7 +102,7 @@ def _employee_board(
     if history:
         ui.label("Lo que canjeaste").classes("text-subtitle1 text-weight-medium q-mt-md")
         for item in history:
-            date = datetime.fromisoformat(item["created_at"]).strftime("%d/%m/%Y")
+            date = _local_date(item["created_at"])
             ui.label(f"{item['title']} · {item['points_spent']} pts · {date}").classes(
                 "texto-suave"
             )
@@ -108,7 +117,10 @@ async def _confirm_redeem(option: RewardOption) -> bool:
         with ui.row().classes("w-full justify-end"):
             ui.button("Cancelar", on_click=lambda: ask.submit(False)).props("flat")
             ui.button("Sí, canjear", on_click=lambda: ask.submit(True)).props("unelevated")
-    return bool(await ask)
+    answer = await ask
+    if not ask.is_deleted:  # cerrado no se borra solo: así no se acumulan
+        ask.delete()
+    return bool(answer)
 
 
 def _catalog_dialog(
@@ -190,34 +202,46 @@ async def employee_screen() -> None:
         with ui.column().classes("w-1/2 gap-2"):
             ui.label("Mis misiones").classes("text-h6")
             board_column = ui.column().classes("w-full gap-2")
+            # Las ventanas del canje cuelgan de acá y no del tablero: así recargar el
+            # tablero no las cierra
+            dialog_host = ui.element()
 
     person_key = prefs["person"]
-    available = 0  # lo que muestra el tablero; el canje lo vuelve a controlar en la base
+    catalog: ui.dialog | None = None  # la ventana del catálogo abierta por última vez
 
     async def show_board() -> None:
-        nonlocal available
         board = await run.io_bound(employee_board, person_key)
         history = await run.io_bound(redemption_history, person_key)
-        available = board.available
         board_column.clear()
         with board_column:
             _employee_board(board, submit, open_catalog, history)
 
     async def open_catalog() -> None:
-        options = await run.io_bound(reward_options, available)
-        catalog = _catalog_dialog(available, options, lambda option: buy(option, catalog))
-        catalog.open()
+        nonlocal catalog
+        # El saldo se vuelve a leer: el tablero en pantalla puede ser de antes de que
+        # el jefe aprobara algo. El canje igual lo vuelve a controlar en la base.
+        board = await run.io_bound(employee_board, person_key)
+        options = await run.io_bound(reward_options, board.available)
+        if catalog is not None and not catalog.is_deleted:
+            catalog.delete()  # la ventana anterior, ya cerrada
+        with dialog_host:
+            dialog = _catalog_dialog(board.available, options, lambda option: buy(option, dialog))
+        catalog = dialog
+        dialog.open()
+        await show_board()  # que los puntos de arriba digan lo mismo que el catálogo
 
-    async def buy(option: RewardOption, catalog: ui.dialog) -> None:
+    async def buy(option: RewardOption, dialog: ui.dialog) -> None:
         if not await _confirm_redeem(option):
             return
         try:
             remaining = await run.io_bound(redeem, person_key, option.key)
         except RewardError as error:
+            # El catálogo quedó viejo (otro canje, otra pestaña): se cierra y se
+            # recarga el tablero con el saldo real
             ui.notify(str(error), type="warning")
-            return
-        catalog.close()
-        ui.notify(f"Canjeaste «{option.title}». Te quedan {remaining} puntos.", type="positive")
+        else:
+            ui.notify(f"Canjeaste «{option.title}». Te quedan {remaining} puntos.", type="positive")
+        dialog.close()
         await show_board()
 
     async def submit(quest_key: str, text: str) -> None:
