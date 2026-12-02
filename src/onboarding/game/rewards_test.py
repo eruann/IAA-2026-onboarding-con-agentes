@@ -35,6 +35,11 @@ def _person_with_points(session: Session, points: int) -> Person:
     return person
 
 
+def _redemptions(person: Person):
+    # Solo los de la persona del test: la base de desarrollo puede tener canjes reales
+    return select(func.count()).select_from(Redemption).where(Redemption.person_id == person.id)
+
+
 def test_lista_el_catalogo_desde_rewards_yaml(monkeypatch: pytest.MonkeyPatch) -> None:
     _catalog(monkeypatch)
 
@@ -46,12 +51,12 @@ def test_canjea_y_devuelve_el_saldo_restante(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _catalog(monkeypatch)
-    _person_with_points(db_session, 100)
+    person = _person_with_points(db_session, 100)
 
     remaining = rewards.redeem("t-reward-user", "coffee", db_session)
 
     assert remaining == 60
-    redemption = db_session.scalar(select(Redemption))
+    redemption = db_session.scalar(select(Redemption).where(Redemption.person_id == person.id))
     assert (redemption.reward_key, redemption.points_spent) == ("coffee", 40)
 
 
@@ -60,12 +65,12 @@ def test_rechaza_saldo_insuficiente_sin_guardar_el_canje(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _catalog(monkeypatch)
-    _person_with_points(db_session, 50)
+    person = _person_with_points(db_session, 50)
 
     with pytest.raises(rewards.RewardError, match="Te faltan 50 puntos para «Curso»: tenés 50"):
         rewards.redeem("t-reward-user", "course", db_session)
 
-    assert db_session.scalar(select(func.count()).select_from(Redemption)) == 0
+    assert db_session.scalar(_redemptions(person)) == 0
 
 
 @pytest.mark.db
@@ -73,13 +78,13 @@ def test_canjear_dos_veces_no_permite_gastar_el_mismo_saldo(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _catalog(monkeypatch)
-    _person_with_points(db_session, 50)
+    person = _person_with_points(db_session, 50)
 
     assert rewards.redeem("t-reward-user", "coffee", db_session) == 10
     with pytest.raises(rewards.RewardError, match="Te faltan 30 puntos para «Café»: tenés 10"):
         rewards.redeem("t-reward-user", "coffee", db_session)
 
-    assert db_session.scalar(select(func.count()).select_from(Redemption)) == 1
+    assert db_session.scalar(_redemptions(person)) == 1
 
 
 @pytest.mark.db

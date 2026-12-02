@@ -6,7 +6,8 @@ Esta charla no registra nada: la misión cambia de estado solo cuando la persona
 entrega la evidencia desde su pantalla.
 
 - **aprobada**: felicitala en una línea y decile que la evidencia alcanza; para
-  que la misión quede registrada, que la entregue desde su pantalla.
+  que la misión quede registrada, que la entregue desde su pantalla, y ahí la
+  confirma su jefe.
 - **incompleta**: decile exactamente qué falta (está en `falta`) y que vuelva a
   entregarla cuando lo tenga.
 - **revisión humana**: explicale que la decisión la toma una persona (si el

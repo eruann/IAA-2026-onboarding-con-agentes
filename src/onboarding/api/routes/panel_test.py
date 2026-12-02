@@ -3,6 +3,7 @@ from collections.abc import Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from onboarding.api.main import create_app
@@ -226,15 +227,46 @@ def _decidir(
 
 
 @pytest.mark.db
-def test_el_jefe_ve_la_evidencia_y_botones_solo_en_lo_que_decide_el(
+def test_el_jefe_ve_la_evidencia_y_decide_todo_lo_que_espera_aprobacion(
     cliente_con_base: TestClient, entregadas
 ) -> None:
     html = cliente_con_base.get("/panel", params={"manager_key": "panel-dec-jefa"}).text
 
     assert "Almorcé con Pablo Sosa." in html
-    assert html.count('value="approved"') == 1
-    assert 'name="quest_key" value="panel-dec-jefe"' in html
-    assert "La aprueba Mesa de Ayuda" in html
+    # La del jefe y la de Mesa de Ayuda, las dos con botones
+    assert html.count('value="approved"') == 2
+    assert 'name="quest_key" value="panel-dec-mesa"' in html
+
+
+@pytest.mark.db
+def test_el_panel_muestra_lo_que_dijo_el_agente(
+    db_session: Session, cliente_con_base: TestClient, entregadas
+) -> None:
+    ana = db_session.scalar(select(Person).where(Person.key == "panel-dec-ana"))
+    quest = QuestRow(
+        key="panel-dec-agente",
+        title="Cuidar la información",
+        description="Descripción",
+        points=10,
+        approver="agent",
+        evidence_required="Dos prácticas",
+    )
+    db_session.add(quest)
+    db_session.flush()
+    db_session.add(
+        QuestAssignment(
+            person_id=ana.id,
+            quest_id=quest.id,
+            status="submitted",
+            review_note="No alcanza para decidir.",
+        )
+    )
+    db_session.flush()
+
+    html = cliente_con_base.get("/panel", params={"manager_key": "panel-dec-jefa"}).text
+
+    assert "Revisión del agente: No alcanza para decidir." in html
+    assert 'name="quest_key" value="panel-dec-agente"' in html
 
 
 @pytest.mark.db
@@ -261,8 +293,8 @@ def test_aprobar_desde_el_panel_vuelve_con_el_aviso(
 def test_si_no_se_puede_decidir_el_panel_dice_por_que(
     cliente_con_base: TestClient, entregadas
 ) -> None:
-    response = _decidir(cliente_con_base, "panel-dec-mesa", "approved")
+    response = _decidir(cliente_con_base, "panel-dec-mesa", "approved", manager_key="no-existe")
 
     assert entregadas["mesa"].status == "submitted"
     aviso = cliente_con_base.get(response.headers["location"]).text
-    assert "la aprueba Mesa de Ayuda, no el jefe" in aviso
+    assert "Solo un jefe puede aprobar o rechazar misiones." in aviso

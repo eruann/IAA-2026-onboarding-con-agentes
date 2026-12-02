@@ -11,12 +11,14 @@ existe (el Empleado, sus misiones, puntos y nivel; el Jefe, el panel) y dejan
 marcado lo que falta.
 """
 
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from nicegui import run, ui
 
+from onboarding.agents.validate_evidence import review_evidence
 from onboarding.game import (
     CAN_SUBMIT,
     STATUS_LABELS,
@@ -24,15 +26,23 @@ from onboarding.game import (
     MissionError,
     RewardError,
     RewardOption,
+    apply_agent_review,
     employee_board,
     redeem,
     redemption_history,
     reward_options,
     submit_evidence,
 )
-from onboarding.llm import model_catalog
+from onboarding.llm import get_structured_model, model_catalog
 from onboarding.ui.chat import chat
 from onboarding.ui.layout import load_session, page_frame, setup_page, sidebar
+
+logger = logging.getLogger(__name__)
+
+# Lo que ve el jefe en el panel cuando el agente no pudo dar un veredicto
+# (el panel lo muestra como "Revisión del agente: …")
+AGENT_FAILED_NOTE = "No pudo dar un veredicto porque falló el modelo."
+AgentResult = tuple[str, str]  # (veredicto, nota)
 
 # El color de cada estado (el nombre sale de game.STATUS_LABELS, el mismo del panel)
 STATUS_COLORS = {
@@ -53,6 +63,28 @@ LOCAL_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
 def _local_date(iso: str) -> str:
     """Una fecha ISO de la base (en UTC) como día local: `dd/mm/aaaa`."""
     return datetime.fromisoformat(iso).astimezone(LOCAL_TIMEZONE).strftime("%d/%m/%Y")
+
+
+def _agent_review(person_key: str, quest_key: str, text: str) -> AgentResult:
+    """El agente revisa la evidencia y su veredicto queda guardado en la misión: una
+    recomendación, porque la misión la confirma el jefe. Devuelve (veredicto, nota).
+
+    Revisa con el modelo de la configuración (perfil estructurado, ADR 0014), no con
+    el de la barra lateral: quien entrega no elige quién le revisa.
+
+    Si el modelo falla (sin key, sin red, una respuesta rara), la misión queda para el
+    jefe con una nota que lo dice. Si la misión ya no espera aprobación (el jefe la
+    decidió mientras el modelo contestaba), `apply_agent_review` tira `MissionError`.
+    """
+    try:
+        review = review_evidence(text, quest_key, get_structured_model())
+        verdict = review.verdict
+        note = review.missing if verdict == "incomplete" else review.reason
+    except Exception:
+        logger.exception("El agente no pudo revisar la evidencia de «%s»", quest_key)
+        verdict, note = "needs_review", AGENT_FAILED_NOTE
+    apply_agent_review(person_key, quest_key, verdict, note)
+    return verdict, note
 
 
 def _employee_board(
@@ -84,6 +116,8 @@ def _employee_board(
                 ui.space()
                 ui.badge(f"{mission.points} pts", color="grey-5")
             ui.badge(label, color=color)
+            if mission.status == "rejected" and mission.review_note:
+                ui.label(f"Te falta: {mission.review_note}").classes("text-negative")
             ui.label(mission.description).classes("texto-suave")
             ui.label(f"Evidencia: {mission.evidence_required}").classes("text-caption")
             if on_submit is not None and mission.status in CAN_SUBMIT:
@@ -208,10 +242,12 @@ async def employee_screen() -> None:
 
     person_key = prefs["person"]
     catalog: ui.dialog | None = None  # la ventana del catálogo abierta por última vez
+    approvers: dict[str, str] = {}  # misión → quién la aprueba
 
     async def show_board() -> None:
         board = await run.io_bound(employee_board, person_key)
         history = await run.io_bound(redemption_history, person_key)
+        approvers.update({mission.key: mission.approver for mission in board.missions})
         board_column.clear()
         with board_column:
             _employee_board(board, submit, open_catalog, history)
@@ -250,7 +286,32 @@ async def employee_screen() -> None:
         except MissionError as error:
             ui.notify(str(error), type="warning")
             return
-        ui.notify("Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.", type="positive")
+        if approvers.get(quest_key) != "agent":
+            ui.notify(
+                "Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.", type="positive"
+            )
+        else:
+            try:
+                verdict, note = await run.io_bound(_agent_review, person_key, quest_key, text)
+            except MissionError as error:
+                # El jefe la decidió mientras el modelo contestaba: el tablero lo muestra
+                ui.notify(str(error), type="warning")
+                await show_board()
+                return
+            except Exception:
+                # No se pudo guardar el veredicto: la misión sigue esperando al jefe
+                logger.exception("No se pudo guardar el veredicto del agente")
+                verdict, note = "needs_review", ""
+            if verdict == "approved":
+                ui.notify(
+                    "El agente revisó tu evidencia y recomienda aprobarla. "
+                    "Ahora la confirma tu jefe.",
+                    type="positive",
+                )
+            elif verdict == "incomplete":
+                ui.notify(f"Te falta algo: {note}", type="warning", multi_line=True)
+            else:
+                ui.notify("Listo: tu evidencia quedó entregada. La va a revisar tu jefe.")
         await show_board()
 
     await show_board()

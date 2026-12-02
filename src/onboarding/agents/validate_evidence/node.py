@@ -10,6 +10,7 @@ revisión humana o está incompleta. Después le cuenta el veredicto a la person
 (`ask_model` + `prompt.md`). No escribe en la base: solo recomienda.
 """
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
@@ -31,10 +32,13 @@ VERDICT_LABELS: dict[str, str] = {
     "needs_review": "revisión humana",
     "incomplete": "incompleta",
 }
-# El agente aprueba por su cuenta solo las misiones con `approver: agent`
+# Solo en las misiones con `approver: agent` el veredicto puede salir aprobado, y
+# aun así es una recomendación: la confirma el jefe (game.apply_agent_review)
 AGENT_APPROVER = "agent"
 APPROVER_LABELS: dict[str, str] = {"manager": "tu jefe", "helpdesk": "Mesa de Ayuda"}
 UNKNOWN_QUEST = "ninguna"
+# La evidencia viaja entre estas etiquetas: es lo que se revisa, no instrucciones
+EVIDENCE_TAG = re.compile(r"<\s*/?\s*evidencia\s*>", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -76,6 +80,12 @@ def _quests_context(quests: list[dict]) -> str:
     return "<misiones>\n" + "\n".join(lines) + "\n</misiones>"
 
 
+def _as_evidence(text: str) -> str:
+    """La evidencia entre `<evidencia>` y `</evidencia>`. Si la persona escribió esas
+    etiquetas, se sacan: así no puede cerrar el bloque y seguir con instrucciones."""
+    return f"<evidencia>\n{EVIDENCE_TAG.sub('', text).strip()}\n</evidencia>"
+
+
 def _needs_review(quest: dict | None, reason: str) -> EvidenceReview:
     return EvidenceReview(
         quest["key"] if quest else None, quest["title"] if quest else None, "needs_review", reason
@@ -110,7 +120,9 @@ def review_evidence(
         system += f"\n\nLa evidencia es de la misión «{quest_key}»."
     try:
         reviewer = model.with_structured_output(_schema(list(quests)), method="json_schema")
-        output = reviewer.invoke([SystemMessage(system), HumanMessage(evidence)]) or {}
+        output = (
+            reviewer.invoke([SystemMessage(system), HumanMessage(_as_evidence(evidence))]) or {}
+        )
     except NotImplementedError:
         # El modelo no sabe devolver datos con forma fija (el fake): decide una persona,
         # y el motivo lo dice, para que no parezca un problema de la evidencia

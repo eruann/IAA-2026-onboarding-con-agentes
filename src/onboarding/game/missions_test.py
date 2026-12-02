@@ -7,7 +7,12 @@ from sqlalchemy import Engine, create_engine, delete, select, text
 from sqlalchemy.orm import Session
 
 from onboarding.game.board import employee_board
-from onboarding.game.missions import MissionError, decide_mission, submit_evidence
+from onboarding.game.missions import (
+    MissionError,
+    apply_agent_review,
+    decide_mission,
+    submit_evidence,
+)
 from onboarding.game.models import Approval, Evidence, Person, QuestAssignment, QuestRow
 
 
@@ -40,6 +45,7 @@ def team(db_session: Session) -> dict:
     quests = {
         "jefe": _quest("m-jefe"),
         "mesa": _quest("m-mesa", approver="helpdesk"),
+        "agente": _quest("m-agente", approver="agent"),
     }
     db_session.add_all([*people.values(), *quests.values()])
     db_session.flush()
@@ -135,11 +141,14 @@ def test_solo_decide_un_jefe_de_su_linea(
 
 
 @pytest.mark.db
-def test_el_jefe_no_decide_lo_que_aprueba_otro(db_session: Session, team) -> None:
+def test_el_jefe_tambien_decide_las_de_mesa_de_ayuda(db_session: Session, team) -> None:
     submit_evidence("m-ana", "m-mesa", "Mandé el primer mail.", db_session)
 
-    with pytest.raises(MissionError, match="la aprueba Mesa de Ayuda"):
-        decide_mission("m-jefa", "m-ana", "m-mesa", "approved", db_session)
+    decide_mission("m-jefa", "m-ana", "m-mesa", "approved", db_session)
+
+    assignment = team["assignments"]["mesa"]
+    approval = db_session.scalar(select(Approval).where(Approval.assignment_id == assignment.id))
+    assert assignment.status == "approved" and approval.approver_type == "manager"
 
 
 @pytest.mark.db
@@ -232,3 +241,83 @@ def test_dos_decisiones_a_la_vez_sobre_la_misma_mision_quedan_en_una(database_ur
             cleanup.execute(delete(QuestRow).where(QuestRow.id == quest_id))
             cleanup.execute(delete(Person).where(Person.id.in_(people_ids)))
         engine.dispose()
+
+
+@pytest.mark.db
+def test_si_el_agente_aprueba_solo_recomienda_y_confirma_el_jefe(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-agente", "Dos prácticas y el canal.", db_session)
+
+    apply_agent_review("m-ana", "m-agente", "approved", "Trae lo pedido.", db_session)
+
+    # El agente no cierra la misión ni suma puntos: queda para el jefe, con su motivo
+    assignment = team["assignments"]["agente"]
+    approvals = db_session.scalars(
+        select(Approval).where(Approval.assignment_id == assignment.id)
+    ).all()
+    assert (assignment.status, assignment.review_note) == (
+        "submitted",
+        "Recomienda aprobarla: Trae lo pedido.",
+    )
+    assert approvals == [] and employee_board("m-ana", db_session).earned == 0
+
+    decide_mission("m-jefa", "m-ana", "m-agente", "approved", db_session)
+
+    approval = db_session.scalar(select(Approval).where(Approval.assignment_id == assignment.id))
+    assert assignment.status == "approved" and approval.approver_type == "manager"
+    assert employee_board("m-ana", db_session).earned == 40
+
+
+@pytest.mark.db
+def test_incompleta_vuelve_al_ingresante_con_lo_que_falta(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-agente", "Leí la guía.", db_session)
+
+    apply_agent_review("m-ana", "m-agente", "incomplete", "Contá dos prácticas.", db_session)
+
+    [card] = [m for m in employee_board("m-ana", db_session).missions if m.key == "m-agente"]
+    assert (card.status, card.review_note, card.approver) == (
+        "rejected",
+        "Contá dos prácticas.",
+        "agent",
+    )
+    # Al volver a entregar, la nota vieja ya no corresponde
+    submit_evidence("m-ana", "m-agente", "Ahora con las dos prácticas.", db_session)
+    assert team["assignments"]["agente"].review_note is None
+
+
+@pytest.mark.db
+def test_revision_humana_queda_para_el_jefe_con_el_motivo(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-agente", "Hice algo.", db_session)
+
+    apply_agent_review("m-ana", "m-agente", "needs_review", "No alcanza para decidir.", db_session)
+
+    assignment = team["assignments"]["agente"]
+    assert (assignment.status, assignment.review_note) == ("submitted", "No alcanza para decidir.")
+    decide_mission("m-jefa", "m-ana", "m-agente", "approved", db_session)
+    assert assignment.status == "approved"
+
+
+@pytest.mark.db
+def test_si_el_jefe_rechaza_no_queda_la_nota_del_agente(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-agente", "Hice algo.", db_session)
+    apply_agent_review("m-ana", "m-agente", "needs_review", "No alcanza para decidir.", db_session)
+
+    decide_mission("m-jefa", "m-ana", "m-agente", "rejected", db_session)
+
+    # La nota era para el jefe: el ingresante no la tiene que ver como "Te falta"
+    [card] = [m for m in employee_board("m-ana", db_session).missions if m.key == "m-agente"]
+    assert (card.status, card.review_note) == ("rejected", None)
+
+
+@pytest.mark.db
+def test_el_agente_solo_revisa_sus_misiones_entregadas(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-jefe", "Listo.", db_session)
+    with pytest.raises(MissionError, match="no la revisa el agente"):
+        apply_agent_review("m-ana", "m-jefe", "approved", session=db_session)
+
+    with pytest.raises(MissionError, match="no está esperando aprobación"):
+        apply_agent_review("m-ana", "m-agente", "approved", session=db_session)
+
+
+def test_el_veredicto_del_agente_tiene_que_ser_valido() -> None:
+    with pytest.raises(MissionError, match="no es válido"):
+        apply_agent_review("m-ana", "m-agente", "quizás")  # type: ignore[arg-type]

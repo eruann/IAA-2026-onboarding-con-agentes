@@ -18,8 +18,10 @@ from onboarding.game.board import (
 from onboarding.game.data import sync_game_data
 from onboarding.game.missions import (
     CAN_SUBMIT,
+    AgentVerdict,
     Decision,
     MissionError,
+    apply_agent_review,
     decide_mission,
     submit_evidence,
 )
@@ -55,6 +57,7 @@ __all__ = [
     "MIN_QUESTS",
     "REVIEW_COLUMNS",
     "STATUS_LABELS",
+    "AgentVerdict",
     "Decision",
     "EmployeeBoard",
     "ManagerBoard",
@@ -67,6 +70,7 @@ __all__ = [
     "RewardError",
     "RewardOption",
     "Tone",
+    "apply_agent_review",
     "check_quests",
     "decide_mission",
     "employee_board",

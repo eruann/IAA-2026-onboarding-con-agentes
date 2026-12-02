@@ -24,7 +24,7 @@
               <td>{{ item.person }}</td>
               <td>{{ item.quest }}</td>
               <td>{{ item.status }}</td>
-              <td class="evidence">{{ item.evidence or "—" }}</td>
+              <td class="evidence">{{ item.evidence or "—" }}{% if item.agent_note %}<br><span class="empty">Revisión del agente: {{ item.agent_note }}</span>{% endif %}</td>
               {% if for_team %}
                 <td>
                   {% if item.can_decide %}
@@ -36,8 +36,6 @@
                       <button type="submit" name="decision" value="approved">Aprobar</button>
                       <button type="submit" name="decision" value="rejected" class="secondary">Rechazar</button>
                     </form>
-                  {% elif item.decided_by %}
-                    <span class="empty">{{ item.decided_by }}</span>
                   {% endif %}
                 </td>
               {% endif %}
