@@ -58,8 +58,8 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 ## Qué falta
 
 1. Las 6 a 8 misiones del TP en `data/quests.yaml` (hoy hay 4), con PM.
-2. Guardar el veredicto del agente en la misión asignada cuando exista la entrega
-   (hoy `review_evidence` solo recomienda; las misiones ya se cargan del YAML).
+2. Conectar `review_evidence` con la entrega (`submit_evidence`): hoy el agente
+   solo recomienda y no guarda su veredicto (ver punto 4).
 3. Canje: catálogo, canje e historial ya funcionan; falta en pantalla (punto 7).
 4. Aprobar o rechazar con un clic: en el panel ya está. Falta el motivo del
    rechazo, que el agente decida las de `approver: agent` y las de Mesa de Ayuda.
