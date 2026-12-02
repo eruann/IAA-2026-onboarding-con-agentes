@@ -14,6 +14,12 @@ canje, el panel del jefe y el bot de Slack.
 **Lo construís vos:** tu agente (`node.py` y `prompt.md`, en esta carpeta) y el
 juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
 
+- `node.py` → `review_evidence`: el veredicto sobre una evidencia (aprobada,
+  revisión humana o incompleta, con lo que falta), con sus instrucciones en
+  `review_prompt.md`. Una misión que aprueba el jefe o Mesa de Ayuda nunca queda
+  aprobada por el agente: pasa a revisión humana como recomendación. El nodo le
+  cuenta el veredicto a la persona con `prompt.md`. **Ya funciona**, sin escribir
+  en la base.
 - `game/models.py`: tablas del juego. **Ya están.**
 - `game/points.py` → `level_for`: el nivel según los puntos. **Ya funciona.**
 - `api/routes/panel.py` y `api/templates/panel/`: el panel del jefe, con
@@ -52,7 +58,8 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 ## Qué falta
 
 1. Las 6 a 8 misiones del TP en `data/quests.yaml` (hoy hay 4), con PM.
-2. Cargar las misiones desde el YAML (`game/quests.py`).
+2. Conectar `review_evidence` con la entrega (`submit_evidence`): hoy el agente
+   solo recomienda y no guarda su veredicto (ver punto 4).
 3. Canje: catálogo, canje e historial ya funcionan; falta en pantalla (punto 7).
 4. Aprobar o rechazar con un clic: en el panel ya está. Falta el motivo del
    rechazo, que el agente decida las de `approver: agent` y las de Mesa de Ayuda.
@@ -86,7 +93,11 @@ premio, ajustalas (tienen su test en `checks_test.py`).
   cuesta más que todas las misiones juntas, nadie lo puede canjear.
 - **Calcular el nivel**: probá los bordes (99, 100, 250, 500).
 - **Chat**: el agente que revisa evidencias (`validate_evidence`). Escribile
-  como si entregaras la evidencia de una misión.
+  como si entregaras la evidencia de una misión. Con el modelo `fake` siempre
+  responde revisión humana: no sabe dar un veredicto.
+- **Revisar una evidencia**: el veredicto solo, sin la charla. Probá una misión
+  que aprueba el agente (`cuidado-de-la-informacion`) y una que aprueba el jefe
+  (`almuerzo-logistica`): la segunda nunca sale aprobada.
 
 Para probar el bot de Slack en tu compu: [docs/setup.md](../../../docs/setup.md#slack-solo-si-trabajás-en-el-bot).
 
