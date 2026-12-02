@@ -55,10 +55,10 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 7. Desde la pantalla del Empleado (`/ui/empleado`, tablero en `game/board.py`):
    entregar la evidencia de una misión, canjear puntos y el dial de tono. Hoy el
    tablero solo muestra misiones, puntos y nivel.
-8. Quién es jefe de quién: hoy la entrada de `/ui` deja tildar "Entrar como jefe"
-   (ver el `TODO(experiencia)` de `game/people.py`). Con PM, sumar el jefe de cada
-   persona a `data/people.yaml` y su columna en `people`, para que la entrada lo
-   sepa sola y el panel muestre solo su equipo.
+8. Quién es jefe de quién: `data/people.yaml` declara `is_manager` y `manager_key`
+   según `corpus/organigrama.md`. El seed los guarda en `people`; la entrada ofrece
+   la pantalla del jefe solo a quienes tienen `is_manager: true`, y el panel
+   incluye los ingresantes de toda su línea de reporte.
 
 ## Qué probar en el taller
 

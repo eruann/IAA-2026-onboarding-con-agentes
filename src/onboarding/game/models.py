@@ -40,6 +40,8 @@ class Person(Base):
     role: Mapped[str] = mapped_column(String(160), nullable=False)
     area: Mapped[str] = mapped_column(String(120), nullable=False)
     is_newcomer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_manager: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    manager_key: Mapped[str | None] = mapped_column(String(80))
 
 
 class QuestRow(Base):

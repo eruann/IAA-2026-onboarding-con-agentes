@@ -14,9 +14,9 @@ solo se pensaban para Slack, y los talleres quedaban abiertos en la demo.
 ## Decisión
 
 `/ui/` es una **entrada**: se elige una persona de la tabla `people` y se va a la
-pantalla del **Empleado** (`/ui/empleado`) o, con el tilde "Entrar como jefe", a
-la del **Jefe** (`/ui/jefe`). Las dos tienen el chat con el coordinador y un
-tablero propio (el Jefe, el panel de `/panel`). Son producto.
+pantalla del **Empleado** (`/ui/empleado`) o, si sus datos la identifican como
+jefe, a la del **Jefe** (`/ui/jefe`). Las dos tienen el chat con el coordinador
+y un tablero propio (el Jefe, el panel de `/panel`). Son producto.
 
 Los **talleres** pasan a `/ui/talleres`, con un botón aparte en la entrada: en
 dev se entra directo; en prod, solo con `ADMIN_PASSWORD`, y sin ella quedan
@@ -26,8 +26,9 @@ desactivados.
 
 - Se puede mostrar el asistente como lo usaría la empresa, sin Slack.
 - Los talleres son opcionales en la demo: nadie gasta modelo sin la clave.
-- El tilde de jefe es provisorio: no hay dato de quién es jefe de quién. Queda
-  como tarea de Experiencia con PM (`TODO(experiencia)` en `game/people.py`).
+- La relación de jefatura se declara en `data/people.yaml` con `is_manager` y
+  `manager_key`. El seed la sincroniza a `people`; la entrada habilita el tablero
+  del jefe según ese dato y el panel filtra por su línea de reporte completa.
 - La sesión sigue en el navegador (`localStorage`): elegir una persona no es
   autenticarse. Alcanza para una demo con una empresa ficticia, no para datos
   reales.

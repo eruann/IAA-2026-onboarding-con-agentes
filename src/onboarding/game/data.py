@@ -26,6 +26,8 @@ def sync_game_data(session: Session, people: list[dict], quests: list[dict]) -> 
         person.role = data["role"]
         person.area = data["area"]
         person.is_newcomer = data["is_newcomer"]
+        person.is_manager = data.get("is_manager", False)
+        person.manager_key = data.get("manager_key")
 
     quests_by_key = {quest.key: quest for quest in session.scalars(select(QuestRow)).all()}
     for data in quests:

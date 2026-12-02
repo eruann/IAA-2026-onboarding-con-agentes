@@ -49,6 +49,139 @@ def test_una_persona_sin_misiones_tiene_el_tablero_vacio(db_session: Session) ->
 
 
 @pytest.mark.db
+def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
+    db_session: Session,
+) -> None:
+    people_data = [
+        {
+            "key": "t-manager-a",
+            "name": "Jefa A",
+            "role": "Jefa",
+            "area": "X",
+            "is_newcomer": False,
+            "is_manager": True,
+            "manager_key": None,
+        },
+        {
+            "key": "t-manager-b",
+            "name": "Jefe B",
+            "role": "Jefe",
+            "area": "X",
+            "is_newcomer": False,
+            "is_manager": True,
+            "manager_key": None,
+        },
+        {
+            "key": "t-new-a1",
+            "name": "Ingresante A1",
+            "role": "Analista",
+            "area": "X",
+            "is_newcomer": True,
+            "manager_key": "t-manager-a",
+        },
+        {
+            "key": "t-new-a2",
+            "name": "Ingresante A2",
+            "role": "Analista",
+            "area": "X",
+            "is_newcomer": True,
+            "manager_key": "t-manager-a",
+        },
+        {
+            "key": "t-new-b1",
+            "name": "Ingresante B1",
+            "role": "Analista",
+            "area": "X",
+            "is_newcomer": True,
+            "manager_key": "t-manager-b",
+        },
+        {
+            "key": "t-new-unmanaged",
+            "name": "Ingresante sin equipo",
+            "role": "Analista",
+            "area": "X",
+            "is_newcomer": True,
+        },
+    ]
+    people = [
+        Person(
+            key=item["key"],
+            name=item["name"],
+            role=item["role"],
+            area=item["area"],
+            is_newcomer=item["is_newcomer"],
+            is_manager=item.get("is_manager", False),
+            manager_key=item.get("manager_key"),
+        )
+        for item in people_data
+    ]
+    quests = [_quest("t-team-mission-a", 10), _quest("t-team-mission-b", 20)]
+    db_session.add_all([*people, *quests])
+    db_session.flush()
+    people_by_key = {person.key: person for person in people}
+    db_session.add_all(
+        [
+            QuestAssignment(
+                person_id=people_by_key[person_key].id,
+                quest_id=quests[index % len(quests)].id,
+                status="submitted",
+            )
+            for index, person_key in enumerate(("t-new-a1", "t-new-a2", "t-new-b1"))
+        ]
+    )
+    db_session.flush()
+
+    board_a = manager_board(db_session, manager_key="t-manager-a")
+    board_b = manager_board(db_session, manager_key="t-manager-b")
+    board_invalid = manager_board(db_session, manager_key="t-new-unmanaged")
+
+    assert {person.key for person in board_a.newcomers} == {"t-new-a1", "t-new-a2"}
+    assert [item.person for item in board_a.pending] == ["Ingresante A1", "Ingresante A2"]
+    assert {person.key for person in board_b.newcomers} == {"t-new-b1"}
+    assert [item.person for item in board_b.pending] == ["Ingresante B1"]
+    assert board_invalid.newcomers == [] and board_invalid.pending == []
+
+
+@pytest.mark.db
+def test_el_tablero_del_gerente_incluye_ingresantes_de_sus_jefes(db_session: Session) -> None:
+    manager = Person(
+        key="t-manager-root",
+        name="Gerente",
+        role="Gerente",
+        area="X",
+        is_newcomer=False,
+        is_manager=True,
+    )
+    team_manager = Person(
+        key="t-manager-team",
+        name="Jefa de Operaciones",
+        role="Jefa",
+        area="X",
+        is_newcomer=False,
+        is_manager=True,
+        manager_key="t-manager-root",
+    )
+    newcomer = Person(
+        key="t-new-indirect",
+        name="Ana",
+        role="Analista",
+        area="X",
+        is_newcomer=True,
+        manager_key="t-manager-team",
+    )
+    quest = _quest("t-mission-indirect", 10)
+    db_session.add_all([manager, team_manager, newcomer, quest])
+    db_session.flush()
+    db_session.add(QuestAssignment(person_id=newcomer.id, quest_id=quest.id, status="submitted"))
+    db_session.flush()
+
+    board = manager_board(db_session, manager_key="t-manager-root")
+
+    assert [person.key for person in board.newcomers] == ["t-new-indirect"]
+    assert [item.person for item in board.pending] == ["Ana"]
+
+
+@pytest.mark.db
 def test_el_tablero_del_jefe_muestra_lo_que_espera_algo_y_ordena_como_la_base(
     db_session: Session,
 ) -> None:

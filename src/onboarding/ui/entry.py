@@ -4,9 +4,9 @@
 
 """La entrada (`/ui/`): elegís con qué persona de la empresa entrás.
 
-Sin tildar nada vas a la pantalla del Empleado; con "Entrar como jefe", a la del
-Jefe. Debajo, lo que agregue el andamiaje en `ENTRY_EXTRAS` (el botón de los
-talleres, ver ui/access.py).
+La relación declarada en los datos decide si vas a la pantalla del Empleado o a
+la del Jefe. Debajo, lo que agregue el andamiaje en `ENTRY_EXTRAS` (el botón de
+los talleres, ver ui/access.py).
 """
 
 from collections.abc import Callable
@@ -44,6 +44,7 @@ async def entry() -> None:
             options = {
                 person.key: f"{person.name} · {person.role}"
                 + (" (ingresante)" if person.is_newcomer else "")
+                + (" (jefe)" if person.is_manager else "")
                 for person in people
             }
             person_select = ui.select(
@@ -52,17 +53,15 @@ async def entry() -> None:
                 value=prefs.get("person") if prefs.get("person") in by_key else None,
                 with_input=True,  # filtra mientras escribís
             ).classes("w-full")
-            # Provisorio: hasta que se sepa quién es jefe de quién (ver game/people.py)
-            as_manager = ui.checkbox("Entrar como jefe", value=bool(prefs.get("as_manager")))
 
             async def enter() -> None:
                 person = by_key.get(person_select.value)
                 if person is None:
                     ui.notify("Elegí una persona.", type="warning")
                     return
-                prefs.update(person=person.key, name=person.name, as_manager=as_manager.value)
+                prefs.update(person=person.key, name=person.name, as_manager=person.is_manager)
                 await browser_prefs.save(prefs)
-                ui.navigate.to("jefe" if as_manager.value else "empleado")
+                ui.navigate.to("/jefe" if person.is_manager else "/empleado")
 
             ui.button("Entrar", on_click=enter).classes("w-full")
         for extra in ENTRY_EXTRAS:

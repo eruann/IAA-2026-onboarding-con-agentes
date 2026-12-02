@@ -84,9 +84,7 @@ async def manager_screen() -> None:
             )
         with ui.column().classes("w-1/2 gap-2"):
             ui.label("Misiones de tus ingresantes").classes("text-h6")
-            # TODO(experiencia): mostrar solo el equipo de este jefe y aprobar con un
-            # clic. Hoy el panel muestra las misiones de todos los ingresantes.
-            page_frame("/panel", height="80vh")
+            page_frame(f"/panel?manager_key={prefs['person']}", height="80vh")
 
 
 # recorrido: pantalla-empleado
