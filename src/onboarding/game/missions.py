@@ -27,6 +27,8 @@ Decision = Literal["approved", "rejected"]
 AgentVerdict = Literal["approved", "needs_review", "incomplete"]
 # Se puede entregar lo que todavía no se hizo o lo que el jefe rechazó
 CAN_SUBMIT = ("pending", "rejected")
+# Lo que antecede al motivo cuando el agente recomienda aprobar (lo lee el jefe)
+RECOMMENDS_APPROVAL = "Recomienda aprobarla"
 
 
 class MissionError(ValueError):
@@ -86,8 +88,8 @@ def decide_mission(
     """El jefe aprueba o rechaza una misión entregada de alguien de su línea de reporte.
 
     Decide todo lo que quede esperando aprobación: las suyas, las de Mesa de Ayuda y
-    las del agente cuando el agente pidió que decida una persona. Queda registrado
-    que decidió el jefe.
+    las del agente (con lo que recomendó el agente). Queda registrado que decidió el
+    jefe.
     """
     if decision not in ("approved", "rejected"):
         raise MissionError("La decisión tiene que ser aprobar o rechazar.")
@@ -124,9 +126,13 @@ def apply_agent_review(
     note: str = "",
     session: Session | None = None,
 ) -> None:
-    """Guarda lo que decidió el agente sobre una misión entregada de `approver: agent`.
+    """Guarda lo que dijo el agente sobre una misión entregada de `approver: agent`.
 
-    - aprobada: queda aprobada, y en `approvals` figura que aprobó el agente.
+    El agente recomienda y el jefe confirma (docs/arquitectura.md): el agente nunca
+    cierra una misión ni suma puntos.
+
+    - aprobada: sigue esperando aprobación, con "Recomienda aprobarla" en la nota;
+      el jefe la confirma con un clic.
     - incompleta: queda rechazada, con lo que falta en la nota, para volver a entregar.
     - revisión humana: sigue esperando aprobación, con el motivo; la decide el jefe.
     """
@@ -138,12 +144,15 @@ def apply_agent_review(
             raise MissionError(f"«{quest.title}» no la revisa el agente.")
         if assignment.status != "submitted":
             raise MissionError(f"«{quest.title}» no está esperando aprobación.")
-        assignment.review_note = note.strip() or None
-        if verdict != "needs_review":
-            decision = "approved" if verdict == "approved" else "rejected"
+        note = note.strip()
+        if verdict == "approved":
+            note = f"{RECOMMENDS_APPROVAL}: {note}" if note else f"{RECOMMENDS_APPROVAL}."
+        assignment.review_note = note or None
+        if verdict == "incomplete":
+            # Devolverla no da puntos: el agente puede hacerlo solo
             db_session.add(
-                Approval(assignment_id=assignment.id, approver_type="agent", decision=decision)
+                Approval(assignment_id=assignment.id, approver_type="agent", decision="rejected")
             )
-            assignment.status = decision
-            assignment.completed_at = datetime.now(UTC) if decision == "approved" else None
+            assignment.status = "rejected"
+            assignment.completed_at = None
         db_session.flush()

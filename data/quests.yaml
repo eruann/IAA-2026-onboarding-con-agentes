@@ -3,6 +3,10 @@
 # TODO(experiencia + pm): ajustar puntos.
 #
 # approver: manager | helpdesk | agent
+#   agent: el agente revisa la evidencia al entregarla. Si está incompleta, la
+#   devuelve con lo que falta; si no, la recomienda (o pide revisión) y la confirma
+#   el jefe. El agente nunca cierra una misión ni suma puntos.
+#   helpdesk: hoy la decide el jefe desde el panel (no hay pantalla de Mesa de Ayuda).
 # Criterio: se dan puntos por aprender y por recorrer la organización, nunca por
 # rendimiento. Cada misión tiene que poder verificarse con evidencia concreta.
 

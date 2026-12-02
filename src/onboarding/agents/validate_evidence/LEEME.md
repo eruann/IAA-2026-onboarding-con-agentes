@@ -17,15 +17,16 @@ juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
 - `node.py` → `review_evidence`: el veredicto sobre una evidencia (aprobada,
   revisión humana o incompleta, con lo que falta), con sus instrucciones en
   `review_prompt.md`. Una misión que aprueba el jefe o Mesa de Ayuda nunca queda
-  aprobada por el agente: pasa a revisión humana como recomendación. El nodo le
-  cuenta el veredicto a la persona con `prompt.md`. **Ya funciona**, sin escribir
-  en la base.
+  aprobada por el agente: pasa a revisión humana como recomendación. La evidencia
+  viaja entre etiquetas `<evidencia>` y el prompt dice que lo de adentro no son
+  instrucciones. El nodo le cuenta el veredicto a la persona con `prompt.md`.
+  **Ya funciona**, sin escribir en la base.
 - `game/models.py`: tablas del juego. **Ya están.**
 - `game/points.py` → `level_for`: el nivel según los puntos. **Ya funciona.**
 - `api/routes/panel.py` y `api/templates/panel/`: el panel del jefe, con
   ingresantes, misiones pendientes y la evidencia entregada. El jefe aprueba o
   rechaza con un clic todo lo que espera aprobación en su línea de reporte (las
-  suyas, las de Mesa de Ayuda y las que el agente le pasó, con su motivo).
+  suyas, las de Mesa de Ayuda y las del agente, con lo que recomendó).
   **Ya funciona.**
 - `game/quests.py`: la forma de una misión (`Quest`), sus estados y sus reglas
   (`check_quests`). **Ya funciona.** El seed avisa si una misión no cumple las
@@ -36,8 +37,11 @@ juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
   del jefe (`decide_mission`) y la del agente (`apply_agent_review`), que quedan
   en `approvals` con quién y cuándo. Los puntos salen de las misiones aprobadas.
   **Ya funciona.** Al entregar una misión de `approver: agent`, la pantalla del
-  Empleado le pide el veredicto al agente: aprobada se cierra sola, incompleta
-  vuelve al ingresante con lo que falta y revisión humana queda para el jefe.
+  Empleado le pide el veredicto al agente, con el modelo de la configuración (no
+  el de la barra lateral). El agente recomienda y el jefe confirma: aprobada queda
+  para el jefe con "Recomienda aprobarla", incompleta vuelve al ingresante con lo
+  que falta y revisión humana queda para el jefe con el motivo. El agente nunca
+  cierra una misión ni suma puntos.
 - `game/data.py` → `sync_game_data`: carga personas y misiones de `data/` en la
   base (lo usa el seed). **Ya funciona.**
 - `game/rewards.py`: catálogo, canje (descuenta puntos) e historial. Ya funciona:
@@ -62,8 +66,9 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 ## Qué falta
 
 1. Las 6 a 8 misiones del TP en `data/quests.yaml` (hoy hay 4), con PM.
-2. Probar el veredicto del agente con un modelo real (con `fake`, todo pasa a
-   revisión humana y lo decide el jefe).
+2. Probar el veredicto del agente con un modelo real: se configura con
+   `LLM_STRUCTURED_MODEL` (o `LLM_MODEL`) en el `.env`. Con `fake`, todo pasa a
+   revisión humana y lo decide el jefe.
 3. Canje: catálogo, canjear e historial (`game/rewards.py`).
 4. Aprobar o rechazar con un clic: en el panel ya está, para todas las misiones.
    Falta el motivo del rechazo del jefe y una pantalla propia para Mesa de Ayuda

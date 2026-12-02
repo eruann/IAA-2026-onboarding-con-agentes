@@ -244,15 +244,26 @@ def test_dos_decisiones_a_la_vez_sobre_la_misma_mision_quedan_en_una(database_ur
 
 
 @pytest.mark.db
-def test_el_agente_aprueba_y_queda_registrado_que_fue_el(db_session: Session, team) -> None:
+def test_si_el_agente_aprueba_solo_recomienda_y_confirma_el_jefe(db_session: Session, team) -> None:
     submit_evidence("m-ana", "m-agente", "Dos prácticas y el canal.", db_session)
 
     apply_agent_review("m-ana", "m-agente", "approved", "Trae lo pedido.", db_session)
 
+    # El agente no cierra la misión ni suma puntos: queda para el jefe, con su motivo
     assignment = team["assignments"]["agente"]
+    approvals = db_session.scalars(
+        select(Approval).where(Approval.assignment_id == assignment.id)
+    ).all()
+    assert (assignment.status, assignment.review_note) == (
+        "submitted",
+        "Recomienda aprobarla: Trae lo pedido.",
+    )
+    assert approvals == [] and employee_board("m-ana", db_session).earned == 0
+
+    decide_mission("m-jefa", "m-ana", "m-agente", "approved", db_session)
+
     approval = db_session.scalar(select(Approval).where(Approval.assignment_id == assignment.id))
-    assert assignment.status == "approved" and assignment.completed_at is not None
-    assert (approval.approver_type, approval.approved_by) == ("agent", None)
+    assert assignment.status == "approved" and approval.approver_type == "manager"
     assert employee_board("m-ana", db_session).earned == 40
 
 

@@ -239,7 +239,7 @@ def test_el_jefe_ve_la_evidencia_y_decide_todo_lo_que_espera_aprobacion(
 
 
 @pytest.mark.db
-def test_el_panel_muestra_por_que_el_agente_pidio_revision(
+def test_el_panel_muestra_lo_que_dijo_el_agente(
     db_session: Session, cliente_con_base: TestClient, entregadas
 ) -> None:
     ana = db_session.scalar(select(Person).where(Person.key == "panel-dec-ana"))
@@ -265,7 +265,7 @@ def test_el_panel_muestra_por_que_el_agente_pidio_revision(
 
     html = cliente_con_base.get("/panel", params={"manager_key": "panel-dec-jefa"}).text
 
-    assert "El agente pidió revisión: No alcanza para decidir." in html
+    assert "Revisión del agente: No alcanza para decidir." in html
     assert 'name="quest_key" value="panel-dec-agente"' in html
 
 

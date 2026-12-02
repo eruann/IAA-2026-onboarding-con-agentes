@@ -45,8 +45,9 @@ def panel_home(
             "evidence": item.evidence,
             "person_key": item.person_key,
             "quest_key": item.quest_key,
-            # Los botones, solo para el jefe: decide todo lo que espera aprobación (lo
-            # que el agente aprobó o dio por incompleto ya no llega acá)
+            # Los botones, solo para el jefe: decide todo lo que espera aprobación,
+            # también lo que el agente recomienda aprobar (lo que dio por incompleto ya
+            # volvió al ingresante)
             "can_decide": for_team and item.status == "submitted",
             "agent_note": item.review_note if item.approver == "agent" else None,
         }

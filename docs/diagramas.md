@@ -358,9 +358,10 @@ flowchart TB
     DER --> EXT
 
     R -- validate_evidence --> VAL["evaluar evidencia"]
-    VAL --> APR{"¿quién aprueba?"}
-    APR -- agente --> GOK["game: aprobar y sumar puntos"]
-    APR -- "jefe o mesa de ayuda" --> GPEND["game: pendiente<br/>de aprobación humana"]
+    VAL --> APR{"veredicto"}
+    APR -- incompleta --> GBACK["game: vuelve al ingresante<br/>con lo que falta"]
+    APR -- "aprobada o revisión humana" --> GPEND["game: pendiente de aprobación<br/>(con la recomendación del agente)"]
+    GPEND -- "el jefe confirma con un clic" --> GOK["game: aprobar y sumar puntos"]
     GOK --> EXT
 
     R -- generate_quest --> Q1["knowledge.retrieve<br/>documentación del rol"]
@@ -372,14 +373,14 @@ flowchart TB
 
     SAVE --> E((END))
     Q3 --> E
-    GPEND --> E
+    GBACK --> E
 
     classDef rag fill:#dbeafe,stroke:#1d4ed8,color:#1f2937
     classDef kg fill:#dcfce7,stroke:#15803d,color:#1f2937
     classDef game fill:#fce7f3,stroke:#be185d,color:#1f2937
     class RET,CHK,Q1 rag
     class WHO,Q2,SAVE kg
-    class GOK,GPEND,Q3 game
+    class GOK,GPEND,GBACK,Q3 game
   end
   style FONDO fill:#fef9c3,stroke:#fef9c3
 ```

@@ -24,7 +24,7 @@
               <td>{{ item.person }}</td>
               <td>{{ item.quest }}</td>
               <td>{{ item.status }}</td>
-              <td class="evidence">{{ item.evidence or "—" }}{% if item.agent_note %}<br><span class="empty">El agente pidió revisión: {{ item.agent_note }}</span>{% endif %}</td>
+              <td class="evidence">{{ item.evidence or "—" }}{% if item.agent_note %}<br><span class="empty">Revisión del agente: {{ item.agent_note }}</span>{% endif %}</td>
               {% if for_team %}
                 <td>
                   {% if item.can_decide %}
