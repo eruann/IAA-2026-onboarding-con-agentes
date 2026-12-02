@@ -31,7 +31,7 @@ from onboarding.game.quests import (
     quests_in_data,
     review_rows,
 )
-from onboarding.game.rewards import list_rewards, redeem, redemption_history
+from onboarding.game.rewards import RewardError, list_rewards, redeem, redemption_history
 from onboarding.game.tone import Tone
 
 # recorrido: juego-interfaz
@@ -47,6 +47,7 @@ __all__ = [
     "PersonCard",
     "Quest",
     "QuestStatus",
+    "RewardError",
     "Tone",
     "check_quests",
     "employee_board",
