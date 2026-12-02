@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from onboarding.agents.validate_evidence import EvidenceReview
@@ -12,6 +14,11 @@ def test_la_fecha_del_canje_es_la_del_dia_local() -> None:
 
 def test_de_dia_la_fecha_local_coincide_con_la_de_utc() -> None:
     assert screens._local_date("2026-12-01T15:42:32.140707+00:00") == "01/12/2026"
+
+
+def test_las_fechas_de_la_ventana_de_transparencia_son_locales() -> None:
+    # Lo que viene de la base como datetime en UTC, igual que el historial de canjes
+    assert screens._date(datetime(2026, 12, 2, 1, 30, tzinfo=UTC)) == "01/12/2026"
 
 
 CONFIGURED = object()  # el modelo de la configuración, sin crear un cliente
