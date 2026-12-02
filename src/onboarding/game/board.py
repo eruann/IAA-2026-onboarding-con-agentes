@@ -5,7 +5,8 @@
 """Los tableros: el del ingresante (sus misiones, puntos y nivel) y el del jefe
 (las misiones que esperan algo de los ingresantes).
 
-Solo leen. Entregar evidencia, aprobar y canjear se hacen en otro lado.
+Solo leen. Entregar evidencia y aprobar están en `missions.py`; canjear, en
+`rewards.py`.
 """
 
 from dataclasses import dataclass
@@ -14,7 +15,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from onboarding.db.session import session_scope
-from onboarding.game.models import Person, QuestAssignment, QuestRow, Redemption
+from onboarding.game.models import Evidence, Person, QuestAssignment, QuestRow, Redemption
 from onboarding.game.people import PersonCard, person_card, team_for_manager
 from onboarding.game.points import level_for
 from onboarding.game.quests import QuestStatus
@@ -95,6 +96,12 @@ class PendingMission:
     person: str
     quest: str
     status: QuestStatus
+    # Para decidir desde el panel: qué misión de quién, quién la aprueba y lo último
+    # que entregó el ingresante (None si todavía no entregó nada)
+    person_key: str = ""
+    quest_key: str = ""
+    approver: str = ""
+    evidence: str | None = None
 
 
 @dataclass(frozen=True)
@@ -126,8 +133,23 @@ def manager_board(session: Session | None = None, manager_key: str | None = None
         ]
         if team_keys is not None:
             pending_conditions.append(Person.key.in_(team_keys))
+        latest_evidence = (
+            select(Evidence.text)
+            .where(Evidence.assignment_id == QuestAssignment.id)
+            .order_by(Evidence.submitted_at.desc(), Evidence.id.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
         rows = db_session.execute(
-            select(Person.name, QuestRow.title, QuestAssignment.status)
+            select(
+                Person.name,
+                QuestRow.title,
+                QuestAssignment.status,
+                Person.key,
+                QuestRow.key,
+                QuestRow.approver,
+                latest_evidence,
+            )
             .join(Person, QuestAssignment.person_id == Person.id)
             .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)
             .where(*pending_conditions)
@@ -135,5 +157,5 @@ def manager_board(session: Session | None = None, manager_key: str | None = None
                 case(MANAGER_ORDER, value=QuestAssignment.status), Person.name, QuestRow.title
             )
         ).all()
-    pending = [PendingMission(name, title, status) for name, title, status in rows]
+    pending = [PendingMission(*row) for row in rows]
     return ManagerBoard(pending=pending, newcomers=newcomers)

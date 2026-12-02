@@ -4,12 +4,19 @@
 {% block heading %}Panel del jefe{% endblock %}
 
 {% block content %}
+  {% if notice %}
+    <p class="notice" role="status">{{ notice }}</p>
+  {% endif %}
+
   <section>
     <h2>Misiones pendientes</h2>
     {% if pending %}
       <table>
         <thead>
-          <tr><th>Ingresante</th><th>Misión</th><th>Estado</th></tr>
+          <tr>
+            <th>Ingresante</th><th>Misión</th><th>Estado</th><th>Evidencia</th>
+            {% if for_team %}<th>Decisión</th>{% endif %}
+          </tr>
         </thead>
         <tbody>
           {% for item in pending %}
@@ -17,6 +24,23 @@
               <td>{{ item.person }}</td>
               <td>{{ item.quest }}</td>
               <td>{{ item.status }}</td>
+              <td class="evidence">{{ item.evidence or "—" }}</td>
+              {% if for_team %}
+                <td>
+                  {% if item.can_decide %}
+                    <form method="post" action="/panel/decision" class="decision">
+                      <input type="hidden" name="manager_key" value="{{ manager_key }}">
+                      <input type="hidden" name="person_key" value="{{ item.person_key }}">
+                      <input type="hidden" name="quest_key" value="{{ item.quest_key }}">
+                      <input type="hidden" name="quest" value="{{ item.quest }}">
+                      <button type="submit" name="decision" value="approved">Aprobar</button>
+                      <button type="submit" name="decision" value="rejected" class="secondary">Rechazar</button>
+                    </form>
+                  {% elif item.decided_by %}
+                    <span class="empty">{{ item.decided_by }}</span>
+                  {% endif %}
+                </td>
+              {% endif %}
             </tr>
           {% endfor %}
         </tbody>

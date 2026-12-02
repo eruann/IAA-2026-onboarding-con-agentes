@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from onboarding.game.board import employee_board, manager_board
-from onboarding.game.models import Person, QuestAssignment, QuestRow, Redemption
+from onboarding.game.models import Evidence, Person, QuestAssignment, QuestRow, Redemption
 
 
 def _quest(key: str, points: int) -> QuestRow:
@@ -210,3 +210,28 @@ def test_el_tablero_del_jefe_muestra_lo_que_espera_algo_y_ordena_como_la_base(
     ).all()
     assert [item.person for item in pending[:2]] == list(by_db)
     assert all(item.quest != "Misión t-m3" for item in pending)
+
+
+@pytest.mark.db
+def test_el_tablero_del_jefe_trae_claves_aprobador_y_la_ultima_evidencia(
+    db_session: Session,
+) -> None:
+    newcomer = Person(key="t-ev-ana", name="Ana", role="Analista", area="X", is_newcomer=True)
+    quest = _quest("t-ev-mision", 10)
+    db_session.add_all([newcomer, quest])
+    db_session.flush()
+    assignment = QuestAssignment(person_id=newcomer.id, quest_id=quest.id, status="submitted")
+    db_session.add(assignment)
+    db_session.flush()
+    db_session.add_all(
+        [
+            Evidence(assignment_id=assignment.id, text="La primera vez."),
+            Evidence(assignment_id=assignment.id, text="La segunda, con lo que faltaba."),
+        ]
+    )
+    db_session.flush()
+
+    [item] = [item for item in manager_board(db_session).pending if item.person_key == "t-ev-ana"]
+
+    assert (item.quest_key, item.approver) == ("t-ev-mision", quest.approver)
+    assert item.evidence == "La segunda, con lo que faltaba."

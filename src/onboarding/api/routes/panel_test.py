@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from onboarding.api.main import create_app
 from onboarding.db.session import get_session
-from onboarding.game.models import Person, QuestAssignment, QuestRow
+from onboarding.game.models import Evidence, Person, QuestAssignment, QuestRow
 
 
 class _ResultadoVacio:
@@ -170,3 +170,99 @@ def test_panel_de_jefe_sin_ingresantes_dice_que_su_equipo_esta_vacio(
     assert response.status_code == 200
     assert "Tu equipo todavía no tiene ingresantes." in response.text
     assert "Cargalos con el seed" not in response.text
+
+
+@pytest.fixture
+def entregadas(db_session: Session) -> dict:
+    """Una jefa con una ingresante que entregó dos misiones: una la aprueba el jefe y
+    la otra, Mesa de Ayuda."""
+    jefa = Person(
+        key="panel-dec-jefa", name="Jefa", role="Jefa", area="X", is_newcomer=False, is_manager=True
+    )
+    ana = Person(
+        key="panel-dec-ana",
+        name="Ana de prueba",
+        role="Analista",
+        area="X",
+        is_newcomer=True,
+        manager_key="panel-dec-jefa",
+    )
+    del_jefe = _quest("panel-dec-jefe", "Almorzar con Logística")
+    de_mesa = QuestRow(
+        key="panel-dec-mesa",
+        title="Pedir la casilla",
+        description="Descripción",
+        points=10,
+        approver="helpdesk",
+        evidence_required="Captura",
+    )
+    db_session.add_all([jefa, ana, del_jefe, de_mesa])
+    db_session.flush()
+    assignments = [
+        QuestAssignment(person_id=ana.id, quest_id=quest.id, status="submitted")
+        for quest in (del_jefe, de_mesa)
+    ]
+    db_session.add_all(assignments)
+    db_session.flush()
+    db_session.add(Evidence(assignment_id=assignments[0].id, text="Almorcé con Pablo Sosa."))
+    db_session.flush()
+    return {"jefe": assignments[0], "mesa": assignments[1]}
+
+
+def _decidir(
+    cliente: TestClient, quest_key: str, decision: str, manager_key: str = "panel-dec-jefa"
+):
+    return cliente.post(
+        "/panel/decision",
+        data={
+            "manager_key": manager_key,
+            "person_key": "panel-dec-ana",
+            "quest_key": quest_key,
+            "quest": "Almorzar con Logística",
+            "decision": decision,
+        },
+        follow_redirects=False,
+    )
+
+
+@pytest.mark.db
+def test_el_jefe_ve_la_evidencia_y_botones_solo_en_lo_que_decide_el(
+    cliente_con_base: TestClient, entregadas
+) -> None:
+    html = cliente_con_base.get("/panel", params={"manager_key": "panel-dec-jefa"}).text
+
+    assert "Almorcé con Pablo Sosa." in html
+    assert html.count('value="approved"') == 1
+    assert 'name="quest_key" value="panel-dec-jefe"' in html
+    assert "La aprueba Mesa de Ayuda" in html
+
+
+@pytest.mark.db
+def test_sin_jefe_el_panel_no_tiene_botones(cliente_con_base: TestClient, entregadas) -> None:
+    html = cliente_con_base.get("/panel").text
+
+    assert "Almorcé con Pablo Sosa." in html
+    assert "/panel/decision" not in html
+
+
+@pytest.mark.db
+def test_aprobar_desde_el_panel_vuelve_con_el_aviso(
+    db_session: Session, cliente_con_base: TestClient, entregadas
+) -> None:
+    response = _decidir(cliente_con_base, "panel-dec-jefe", "approved")
+
+    assert response.status_code == 303
+    assert entregadas["jefe"].status == "approved"
+    aviso = cliente_con_base.get(response.headers["location"]).text
+    assert "Aprobaste «Almorzar con Logística»." in aviso
+
+
+@pytest.mark.db
+def test_si_no_se_puede_decidir_el_panel_dice_por_que(
+    cliente_con_base: TestClient, entregadas
+) -> None:
+    response = _decidir(cliente_con_base, "panel-dec-mesa", "approved")
+
+    assert entregadas["mesa"].status == "submitted"
+    aviso = cliente_con_base.get(response.headers["location"]).text
+    assert "la aprueba Mesa de Ayuda, no el jefe" in aviso

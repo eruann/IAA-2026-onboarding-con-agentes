@@ -1,0 +1,114 @@
+# producto
+# Este archivo es parte del producto: el asistente de onboarding que se
+# entrega y se evalúa.
+
+"""Lo que cambia el estado de una misión: el ingresante entrega la evidencia y el
+jefe la aprueba o la rechaza.
+
+Las usan la pantalla del Empleado y el panel del jefe (y, más adelante, Slack).
+Cada decisión queda en `approvals` con quién y cuándo: es la métrica de
+horas-persona del TP. Los puntos no se guardan aparte: salen de las misiones
+aprobadas (ver `board.employee_board`).
+"""
+
+from datetime import UTC, datetime
+from typing import Literal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from onboarding.db.session import session_scope
+from onboarding.game.models import Approval, Evidence, Person, QuestAssignment, QuestRow
+from onboarding.game.people import team_for_manager
+from onboarding.game.quests import STATUS_LABELS
+
+Decision = Literal["approved", "rejected"]
+# Se puede entregar lo que todavía no se hizo o lo que el jefe rechazó
+CAN_SUBMIT = ("pending", "rejected")
+APPROVER_NAMES = {"manager": "el jefe", "helpdesk": "Mesa de Ayuda", "agent": "el agente"}
+
+
+class MissionError(ValueError):
+    """Lo pedido no se puede hacer. El mensaje es para mostrárselo a la persona."""
+
+
+def _assignment(
+    session: Session, person_key: str, quest_key: str
+) -> tuple[QuestAssignment, QuestRow]:
+    """La asignación, bloqueada hasta el final de la transacción.
+
+    Con el bloqueo, dos pedidos sobre la misma misión (un doble clic, dos jefes a
+    la vez) van de a uno: el segundo espera, lee el estado que dejó el primero y
+    sus chequeos lo frenan. Sin él, los dos verían la misión entregada y los dos
+    la decidirían.
+    """
+    row = session.execute(
+        select(QuestAssignment, QuestRow)
+        .join(Person, QuestAssignment.person_id == Person.id)
+        .join(QuestRow, QuestAssignment.quest_id == QuestRow.id)
+        .where(Person.key == person_key, QuestRow.key == quest_key)
+        .with_for_update(of=QuestAssignment)
+        # Si la sesión ya tenía la asignación cargada, la pisa con lo que hay en la base
+        .execution_options(populate_existing=True)
+    ).first()
+    if row is None:
+        raise MissionError("Esa persona no tiene esa misión asignada.")
+    assignment, quest = row
+    return assignment, quest
+
+
+def submit_evidence(
+    person_key: str, quest_key: str, text: str, session: Session | None = None
+) -> None:
+    """Guarda la evidencia y deja la misión esperando aprobación."""
+    text = text.strip()
+    if not text:
+        raise MissionError("Escribí la evidencia antes de entregarla.")
+    with session_scope(session, commit=True) as db_session:
+        assignment, quest = _assignment(db_session, person_key, quest_key)
+        if assignment.status not in CAN_SUBMIT:
+            status = STATUS_LABELS[assignment.status].lower()
+            raise MissionError(f"«{quest.title}» ya está {status}: no hace falta entregarla.")
+        db_session.add(Evidence(assignment_id=assignment.id, text=text))
+        assignment.status = "submitted"
+        db_session.flush()
+
+
+def decide_mission(
+    manager_key: str,
+    person_key: str,
+    quest_key: str,
+    decision: Decision,
+    session: Session | None = None,
+) -> None:
+    """El jefe aprueba o rechaza una misión entregada de alguien de su línea de reporte.
+
+    Solo las misiones que aprueba el jefe (`approver: manager`); las de Mesa de Ayuda
+    o del agente las decide otro.
+    """
+    if decision not in ("approved", "rejected"):
+        raise MissionError("La decisión tiene que ser aprobar o rechazar.")
+    with session_scope(session, commit=True) as db_session:
+        manager = db_session.scalar(select(Person).where(Person.key == manager_key))
+        if manager is None or not manager.is_manager:
+            raise MissionError("Solo un jefe puede aprobar o rechazar misiones.")
+        team = {person.key for person in team_for_manager(manager_key, db_session)}
+        if person_key not in team:
+            raise MissionError("Esa persona no está en tu equipo.")
+        assignment, quest = _assignment(db_session, person_key, quest_key)
+        if quest.approver != "manager":
+            who = APPROVER_NAMES.get(quest.approver, quest.approver)
+            raise MissionError(f"«{quest.title}» la aprueba {who}, no el jefe.")
+        if assignment.status != "submitted":
+            raise MissionError(f"«{quest.title}» no está esperando aprobación.")
+        db_session.add(
+            Approval(
+                assignment_id=assignment.id,
+                approved_by=manager.id,
+                approver_type="manager",
+                decision=decision,
+            )
+        )
+        assignment.status = decision
+        assignment.completed_at = datetime.now(UTC) if decision == "approved" else None
+        db_session.flush()

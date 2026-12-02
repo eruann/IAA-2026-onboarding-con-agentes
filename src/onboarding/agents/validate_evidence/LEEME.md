@@ -17,12 +17,17 @@ juego, en `game/`, `api/`, `bot/` y los datos en `data/` (producto):
 - `game/models.py`: tablas del juego. **Ya están.**
 - `game/points.py` → `level_for`: el nivel según los puntos. **Ya funciona.**
 - `api/routes/panel.py` y `api/templates/panel/`: el panel del jefe, con
-  ingresantes y misiones pendientes. **Ya funciona.**
+  ingresantes, misiones pendientes y la evidencia entregada. El jefe aprueba o
+  rechaza con un clic las misiones de `approver: manager` de su línea de reporte.
+  **Ya funciona.**
 - `game/quests.py`: la forma de una misión (`Quest`), sus estados y sus reglas
   (`check_quests`). **Ya funciona.** El seed avisa si una misión no cumple las
   reglas.
 - `game/board.py`: los tableros del Empleado (`employee_board`) y del Jefe
   (`manager_board`). **Ya funcionan**, solo leen.
+- `game/missions.py`: entregar la evidencia (`submit_evidence`) y la decisión
+  del jefe (`decide_mission`), que queda en `approvals` con quién y cuándo. Los
+  puntos salen de las misiones aprobadas. **Ya funciona.**
 - `game/data.py` → `sync_game_data`: carga personas y misiones de `data/` en la
   base (lo usa el seed). **Ya funciona.**
 - `game/rewards.py`: catálogo, canje (descuenta puntos) e historial. Ya funciona:
@@ -49,12 +54,13 @@ premio, ajustalas (tienen su test en `checks_test.py`).
 1. Las 6 a 8 misiones del TP en `data/quests.yaml` (hoy hay 4), con PM.
 2. Cargar las misiones desde el YAML (`game/quests.py`).
 3. Canje: catálogo, canje e historial ya funcionan; falta en pantalla (punto 7).
-4. Aprobar o rechazar una misión desde el panel, con un clic.
+4. Aprobar o rechazar con un clic: en el panel ya está. Falta el motivo del
+   rechazo, que el agente decida las de `approver: agent` y las de Mesa de Ayuda.
 5. `/misiones` en Slack.
 6. El dial de tono y la pantalla de transparencia (qué captura el agente).
 7. Desde la pantalla del Empleado (`/ui/empleado`, tablero en `game/board.py`):
-   entregar la evidencia de una misión, canjear puntos y el dial de tono. Hoy el
-   tablero solo muestra misiones, puntos y nivel.
+   canjear puntos y el dial de tono. Entregar la evidencia de una misión ya
+   funciona.
 8. Quién es jefe de quién: `data/people.yaml` declara `is_manager` y `manager_key`
    según `corpus/organigrama.md`. El seed los guarda en `people`; la entrada ofrece
    la pantalla del jefe solo a quienes tienen `is_manager: true`, y el panel
