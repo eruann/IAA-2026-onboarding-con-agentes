@@ -15,8 +15,15 @@ from sqlalchemy import case, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from onboarding.db.session import session_scope
-from onboarding.game.models import Evidence, Person, QuestAssignment, QuestRow, Redemption
-from onboarding.game.people import PersonCard, person_cards, team_for_manager
+from onboarding.game.models import (
+    Evidence,
+    Person,
+    Position,
+    QuestAssignment,
+    QuestRow,
+    Redemption,
+)
+from onboarding.game.people import PersonCard, holder_names, person_cards, team_for_manager
 from onboarding.game.points import level_for
 from onboarding.game.quests import QuestStatus
 
@@ -25,6 +32,9 @@ EMPLOYEE_ORDER: dict[str, int] = {"rejected": 0, "pending": 1, "submitted": 2, "
 # Para el jefe: primero lo que tiene que mover él (evidencia entregada). Lo aprobado
 # o rechazado ya no necesita nada de su parte y no se muestra.
 MANAGER_ORDER: dict[str, int] = {"submitted": 0, "pending": 1}
+# Con quién hablar se muestra mientras la misión espera algo del ingresante. Lo ya
+# entregado queda con la persona con la que habló: eso lo dice su evidencia.
+CONTACT_STATUSES = ("pending", "rejected")
 
 
 @dataclass(frozen=True)
@@ -37,6 +47,7 @@ class MissionCard:
     evidence_required: str
     review_note: str | None = None  # lo que dijo el agente (por ejemplo, qué falta)
     approver: str = ""  # quién la aprueba: manager, position o agent
+    contact: str | None = None  # con quién hablar: quien ocupa hoy su contact_position
 
 
 @dataclass(frozen=True)
@@ -70,6 +81,10 @@ def _board(session: Session, person_key: str) -> EmployeeBoard:
         .join(QuestAssignment, QuestAssignment.quest_id == QuestRow.id)
         .where(QuestAssignment.person_id == person_id)
     ).all()
+    contacts = _contacts(
+        session,
+        {quest.contact_position_id for quest, status, _ in rows if status in CONTACT_STATUSES},
+    )
     missions = sorted(
         (
             MissionCard(
@@ -81,6 +96,7 @@ def _board(session: Session, person_key: str) -> EmployeeBoard:
                 quest.evidence_required,
                 review_note,
                 quest.approver,
+                contacts.get(quest.contact_position_id) if status in CONTACT_STATUSES else None,
             )
             for quest, status, review_note in rows
         ),
@@ -93,6 +109,28 @@ def _board(session: Session, person_key: str) -> EmployeeBoard:
     )
     earned = sum(mission.points for mission in missions if mission.status == "approved")
     return EmployeeBoard(missions=missions, earned=earned, spent=spent)
+
+
+def _contacts(session: Session, position_ids: set[int | None]) -> dict[int, str]:
+    """Cómo se le dice al ingresante con quién hablar, por puesto: quienes lo ocupan
+    hoy y el título del puesto, o que está vacante."""
+    position_ids.discard(None)
+    if not position_ids:
+        return {}
+    names = holder_names(session, position_ids)
+    titles = dict(
+        session.execute(
+            select(Position.id, Position.title).where(Position.id.in_(position_ids))
+        ).all()
+    )
+    return {
+        position_id: (
+            f"{' o '.join(names[position_id])} ({title})"
+            if position_id in names
+            else f"{title} (hoy vacante: preguntale a tu jefe)"
+        )
+        for position_id, title in titles.items()
+    }
 
 
 @dataclass(frozen=True)

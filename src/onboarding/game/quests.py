@@ -36,9 +36,11 @@ class Quest:
     approver: Approver
     evidence_required: str
     approver_position: str | None = None  # código del puesto, solo si approver es position
+    # Código del puesto con el que hay que hablar: se muestra quien lo ocupe hoy
+    contact_position: str | None = None
 
 
-OPTIONAL_QUEST_FIELDS = ("approver_position",)
+OPTIONAL_QUEST_FIELDS = ("approver_position", "contact_position")
 QUEST_FIELDS = tuple(
     field.name for field in dataclasses.fields(Quest) if field.name not in OPTIONAL_QUEST_FIELDS
 )

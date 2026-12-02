@@ -9,6 +9,9 @@
 #   agent: el agente revisa la evidencia al entregarla. Si está incompleta, la
 #   devuelve con lo que falta; si no, la recomienda (o pide revisión) y la confirma
 #   el jefe. El agente nunca cierra una misión ni suma puntos.
+# contact_position (opcional): el puesto de la persona con la que hay que hablar.
+#   Al ingresante se le muestra quien lo ocupe hoy; si cambia, la misión pendiente
+#   sigue al puesto.
 # Criterio: se dan puntos por aprender y por recorrer la organización, nunca por
 # rendimiento. Cada misión tiene que poder verificarse con evidencia concreta.
 
@@ -25,6 +28,7 @@
   description: Coordiná un almuerzo con el referente de Logística y preguntale cómo llega un pedido a destino.
   points: 40
   approver: manager
+  contact_position: P016
   evidence_required: Con quién almorzaste y una cosa que aprendiste.
 
 - key: primer-pedido-de-compra

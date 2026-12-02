@@ -41,6 +41,8 @@ las pruebas, en las tres secciones de siempre. La prueba ad hoc está en
    en el formato de `data/quests.yaml`: `key`, `title`, `description`, `points`,
    `approver` (`manager`, `position` o `agent`; con `position`, también
    `approver_position`, el puesto de `data/positions.yaml`) y `evidence_required`.
+   Si la misión manda a hablar con alguien, `contact_position`: el puesto, no la
+   persona (al ingresante se le muestra quien lo ocupe hoy).
 2. Que use `retrieve` para leer la documentación del puesto y `who_knows_about`
    para saber a quién involucrar. Mientras no estén, se simulan en los tests.
 3. Que respete el criterio del TP: puntos por aprender y recorrer la

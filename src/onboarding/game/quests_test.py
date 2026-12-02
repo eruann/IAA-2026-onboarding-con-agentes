@@ -61,6 +61,15 @@ def test_approver_position_va_solo_con_approver_position() -> None:
     assert problems[2] == ["approver_position solo va con approver position"]
 
 
+def test_contact_position_es_opcional_y_va_con_cualquier_approver() -> None:
+    con_contacto = [
+        {**QUEST, "contact_position": "P1"},
+        {**QUEST, "key": "b", "approver": "agent", "contact_position": "P1"},
+    ]
+
+    assert check_quests(con_contacto) == [[], []]
+
+
 def test_quien_aprueba_dicho_para_el_ingresante(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(paths, "DATA_DIR", tmp_path)
     (tmp_path / "positions.yaml").write_text(

@@ -64,6 +64,18 @@ def team_for_manager(manager_key: str, session: Session | None = None) -> list[P
         return person_cards(db_session, db_session.scalars(query))
 
 
+def holder_names(session: Session, position_ids: Iterable[int]) -> dict[int, list[str]]:
+    """Quiénes ocupan hoy cada puesto, por nombre. Un puesto vacante no aparece."""
+    ids = set(position_ids)
+    if not ids:
+        return {}
+    names: dict[int, list[str]] = {}
+    query = select(Person.position_id, Person.name).where(Person.position_id.in_(ids))
+    for position_id, name in session.execute(query.order_by(Person.name)):
+        names.setdefault(position_id, []).append(name)
+    return names
+
+
 def _positions_below(session: Session, position_id: int) -> set[int]:
     # Recorre el organigrama hacia abajo; si hubiera un ciclo, corta igual
     found: set[int] = set()
@@ -108,7 +120,8 @@ def org_chart_problems(
 ) -> list[str]:
     """Lo que no cierra entre data/positions.yaml, people.yaml y quests.yaml: un puesto
     o una persona que apunta a un puesto que no existe, un puesto que depende de sí
-    mismo (directa o indirectamente) o una misión que aprueba un puesto vacante."""
+    mismo (directa o indirectamente) o una misión que aprueba un puesto vacante o que
+    manda a hablar con uno."""
     problems = []
     by_key = {position["key"]: position for position in positions}
     for position in positions:
@@ -130,11 +143,12 @@ def org_chart_problems(
             problems.append(f"{person['key']}: position {position} no existe")
         occupied.add(position)
     for quest in quests or []:
-        position = quest.get("approver_position")
-        if position is None:
-            continue
-        if position not in by_key:
-            problems.append(f"misión {quest['key']}: approver_position {position} no existe")
-        elif position not in occupied:
-            problems.append(f"misión {quest['key']}: el puesto {position} está vacante")
+        for field in ("approver_position", "contact_position"):
+            position = quest.get(field)
+            if position is None:
+                continue
+            if position not in by_key:
+                problems.append(f"misión {quest['key']}: {field} {position} no existe")
+            elif position not in occupied:
+                problems.append(f"misión {quest['key']}: el puesto {position} está vacante")
     return problems
