@@ -20,7 +20,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from onboarding.agents.common import Models, Node, NodeSpec, ask_model
 from onboarding.agents.state import OnboardingState
-from onboarding.game import quests_in_data
+from onboarding.game import approver_label, quests_in_data
 from onboarding.llm import get_structured_model, load_prompt
 
 PROMPT = Path(__file__).with_name("prompt.md")  # el del agente
@@ -35,7 +35,6 @@ VERDICT_LABELS: dict[str, str] = {
 # Solo en las misiones con `approver: agent` el veredicto puede salir aprobado, y
 # aun así es una recomendación: la confirma el jefe (game.apply_agent_review)
 AGENT_APPROVER = "agent"
-APPROVER_LABELS: dict[str, str] = {"manager": "tu jefe", "helpdesk": "Mesa de Ayuda"}
 UNKNOWN_QUEST = "ninguna"
 # La evidencia viaja entre estas etiquetas: es lo que se revisa, no instrucciones
 EVIDENCE_TAG = re.compile(r"<\s*/?\s*evidencia\s*>", re.IGNORECASE)
@@ -98,7 +97,7 @@ def review_evidence(
     """Decide si la evidencia alcanza. `quest_key` vacío: el modelo reconoce la misión.
 
     Ante la duda, nunca rechaza: pasa a revisión humana. Una misión que aprueba otra
-    persona (el jefe, Mesa de Ayuda) nunca queda aprobada por el agente.
+    persona (el jefe, un puesto como Mesa de Ayuda) nunca queda aprobada por el agente.
     """
     quests = {quest["key"]: quest for quest in quests_in_data()}
     if quest_key and quest_key not in quests:
@@ -139,7 +138,7 @@ def review_evidence(
         return _needs_review(quest, "No pude revisarla automáticamente.")
     reason = output.get("reason", "").strip()
     if verdict == "approved" and quest["approver"] != AGENT_APPROVER:
-        who = APPROVER_LABELS.get(quest["approver"], quest["approver"])
+        who = approver_label(quest)
         return _needs_review(quest, f"Recomiendo aprobarla: {reason} La decisión es de {who}.")
     missing = output.get("missing", "").strip() if verdict == "incomplete" else ""
     return EvidenceReview(quest["key"], quest["title"], verdict, reason, missing)

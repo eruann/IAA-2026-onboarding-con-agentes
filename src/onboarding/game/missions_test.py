@@ -13,41 +13,52 @@ from onboarding.game.missions import (
     decide_mission,
     submit_evidence,
 )
-from onboarding.game.models import Approval, Evidence, Person, QuestAssignment, QuestRow
+from onboarding.game.models import (
+    Approval,
+    Evidence,
+    Person,
+    Position,
+    QuestAssignment,
+    QuestRow,
+)
 
 
-def _person(key: str, **fields) -> Person:
-    defaults = {"name": key, "role": "Rol", "area": "X", "is_newcomer": False}
-    return Person(key=key, **(defaults | fields))
-
-
-def _quest(key: str, approver: str = "manager", points: int = 40) -> QuestRow:
+def _quest(
+    key: str, approver: str = "manager", points: int = 40, position_id: int | None = None
+) -> QuestRow:
     return QuestRow(
         key=key,
         title=f"Misión {key}",
         description="Descripción",
         points=points,
         approver=approver,
+        approver_position_id=position_id,
         evidence_required="Contá qué hiciste.",
     )
 
 
 @pytest.fixture
-def team(db_session: Session) -> dict:
-    """Gerente → jefa → ingresante, y una jefa de otra área."""
+def team(db_session: Session, add_person) -> dict:
+    """Gerente → jefa → ingresante (y un colega), una jefa de otra área y la referente
+    de Mesa de Ayuda, que aprueba la misión de la casilla por su puesto."""
+    gerente = add_person("m-gerente")
+    jefa = add_person("m-jefa", boss=gerente)
+    otra_jefa = add_person("m-otra-jefa")
     people = {
-        "gerente": _person("m-gerente", is_manager=True),
-        "jefa": _person("m-jefa", is_manager=True, manager_key="m-gerente"),
-        "ingresante": _person("m-ana", is_newcomer=True, manager_key="m-jefa"),
-        "otra_jefa": _person("m-otra-jefa", is_manager=True),
-        "colega": _person("m-colega", manager_key="m-jefa"),
+        "gerente": gerente,
+        "jefa": jefa,
+        "ingresante": add_person("m-ana", boss=jefa, newcomer=True),
+        "colega": add_person("m-colega", boss=jefa),
+        "otra_jefa": otra_jefa,
+        "otro": add_person("m-otro", boss=otra_jefa),
+        "mesa": add_person("m-mesa-ref"),
     }
     quests = {
         "jefe": _quest("m-jefe"),
-        "mesa": _quest("m-mesa", approver="helpdesk"),
+        "mesa": _quest("m-mesa", approver="position", position_id=people["mesa"].position_id),
         "agente": _quest("m-agente", approver="agent"),
     }
-    db_session.add_all([*people.values(), *quests.values()])
+    db_session.add_all(quests.values())
     db_session.flush()
     assignments = {
         name: QuestAssignment(person_id=people["ingresante"].id, quest_id=quest.id)
@@ -141,6 +152,38 @@ def test_solo_decide_un_jefe_de_su_linea(
 
 
 @pytest.mark.db
+def test_quien_ocupa_el_puesto_decide_la_mision_de_su_puesto(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-mesa", "Mandé el primer mail.", db_session)
+
+    decide_mission("m-mesa-ref", "m-ana", "m-mesa", "approved", db_session)
+
+    assignment = team["assignments"]["mesa"]
+    approval = db_session.scalar(select(Approval).where(Approval.assignment_id == assignment.id))
+    assert assignment.status == "approved"
+    assert (approval.approver_type, approval.approved_by) == ("position", team["people"]["mesa"].id)
+
+
+@pytest.mark.db
+def test_el_puesto_aprobador_no_decide_otras_misiones(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-jefe", "Listo.", db_session)
+
+    with pytest.raises(MissionError, match="Solo un jefe o quien ocupe el puesto"):
+        decide_mission("m-mesa-ref", "m-ana", "m-jefe", "approved", db_session)
+
+
+@pytest.mark.db
+def test_quien_entra_al_puesto_de_la_jefa_decide_por_ella(
+    db_session: Session, team, add_person
+) -> None:
+    add_person("m-reemplazo", position=team["people"]["jefa"].position)
+    submit_evidence("m-ana", "m-jefe", "Listo.", db_session)
+
+    decide_mission("m-reemplazo", "m-ana", "m-jefe", "approved", db_session)
+
+    assert team["assignments"]["jefe"].status == "approved"
+
+
+@pytest.mark.db
 def test_el_jefe_tambien_decide_las_de_mesa_de_ayuda(db_session: Session, team) -> None:
     submit_evidence("m-ana", "m-mesa", "Mandé el primer mail.", db_session)
 
@@ -195,11 +238,18 @@ def test_dos_decisiones_a_la_vez_sobre_la_misma_mision_quedan_en_una(database_ur
         f"t-race-{name}-{suffix}" for name in ("jefa", "ana", "q")
     )
     with Session(engine) as setup, setup.begin():
-        manager = _person(manager_key, is_manager=True)
-        newcomer = _person(person_key, is_newcomer=True, manager_key=manager_key)
-        quest = _quest(quest_key)
-        setup.add_all([manager, newcomer, quest])
+        boss_position = Position(key=f"{manager_key}-pos", title="Jefa", area="X")
+        setup.add(boss_position)
         setup.flush()
+        position = Position(
+            key=f"{person_key}-pos", title="Analista", area="X", reports_to=boss_position.id
+        )
+        manager = Person(key=manager_key, name="Jefa", position=boss_position)
+        newcomer = Person(key=person_key, name="Ana", is_newcomer=True, position=position)
+        quest = _quest(quest_key)
+        setup.add_all([position, manager, newcomer, quest])
+        setup.flush()
+        position_ids = [boss_position.id, position.id]
         assignment = QuestAssignment(person_id=newcomer.id, quest_id=quest.id, status="submitted")
         setup.add(assignment)
         setup.flush()
@@ -240,6 +290,7 @@ def test_dos_decisiones_a_la_vez_sobre_la_misma_mision_quedan_en_una(database_ur
             cleanup.execute(delete(QuestAssignment).where(QuestAssignment.id == assignment_id))
             cleanup.execute(delete(QuestRow).where(QuestRow.id == quest_id))
             cleanup.execute(delete(Person).where(Person.id.in_(people_ids)))
+            cleanup.execute(delete(Position).where(Position.id.in_(position_ids)))
         engine.dispose()
 
 

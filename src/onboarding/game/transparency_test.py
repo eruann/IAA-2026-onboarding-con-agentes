@@ -19,22 +19,17 @@ def _quest(key: str, approver: str) -> QuestRow:
 
 
 @pytest.fixture
-def ana(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Person:
+def ana(db_session: Session, monkeypatch: pytest.MonkeyPatch, add_person) -> Person:
     monkeypatch.setattr(
         transparency, "list_rewards", lambda: [{"key": "t-cafe", "title": "Café", "cost": 40}]
     )
-    jefa = Person(key="tr-jefa", name="Marcela", role="Jefa", area="X", is_manager=True)
-    ana = Person(
-        key="tr-ana",
-        name="Ana",
-        role="Analista",
-        area="Operaciones",
-        is_newcomer=True,
-        manager_key="tr-jefa",
+    jefa = add_person("tr-jefa", name="Marcela", title="Jefa")
+    ana = add_person(
+        "tr-ana", name="Ana", title="Analista", area="Operaciones", boss=jefa, newcomer=True
     )
-    otra = Person(key="tr-otra", name="Otra", role="Analista", area="X", is_newcomer=True)
+    otra = add_person("tr-otra", name="Otra", newcomer=True)
     quests = [_quest("tr-jefe", "manager"), _quest("tr-agente", "agent")]
-    db_session.add_all([jefa, ana, otra, *quests])
+    db_session.add_all(quests)
     db_session.flush()
     db_session.add_all(
         [QuestAssignment(person_id=p.id, quest_id=q.id) for p in (ana, otra) for q in quests]
@@ -47,7 +42,9 @@ def ana(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Person:
 def test_muestra_los_datos_de_la_persona_con_su_jefe(db_session: Session, ana: Person) -> None:
     data = stored_data("tr-ana", db_session)
 
+    assert ("Legajo", "tr-ana") in data.profile
     assert ("Jefe directo", "Marcela") in data.profile
+    assert ("Puesto", "Analista") in data.profile
     assert ("Área", "Operaciones") in data.profile
     assert data.evidences == [] and data.decisions == [] and data.redemptions == []
     assert data.agent_notes == []

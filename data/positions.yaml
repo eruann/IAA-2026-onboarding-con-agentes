@@ -1,0 +1,138 @@
+# Puestos de Farmalog Sur: el organigrama.
+# key: código del puesto (no cambia aunque cambie el título). reports_to: el puesto
+# de arriba. Lo pendiente sigue al puesto: el equipo a cargo y las misiones que
+# aprueba los hereda quien entre a ocuparlo. Quién lo ocupa está en people.yaml.
+
+- key: P001
+  title: Analista de operaciones
+  area: Operaciones
+  reports_to: P011
+
+- key: P002
+  title: Directora General
+  area: Dirección General
+
+- key: P003
+  title: Gerente General
+  area: Gerencia General
+  reports_to: P002
+
+- key: P004
+  title: Directora Técnica
+  area: Dirección Técnica
+  reports_to: P002
+
+- key: P005
+  title: Director Técnico suplente
+  area: Dirección Técnica
+  reports_to: P002
+
+- key: P006
+  title: Gerente de Aseguramiento de Calidad
+  area: Calidad
+  reports_to: P003
+
+- key: P007
+  title: Jefa de Control de Calidad y Validaciones
+  area: Calidad
+  reports_to: P006
+
+- key: P008
+  title: Analista de QA Sr.
+  area: Calidad
+  reports_to: P006
+
+- key: P009
+  title: Responsable de Trazabilidad ANMAT
+  area: Calidad
+  reports_to: P006
+
+- key: P010
+  title: Gerente de Operaciones
+  area: Operaciones
+  reports_to: P003
+
+- key: P011
+  title: Jefa de Operaciones
+  area: Operaciones
+  reports_to: P010
+
+- key: P012
+  title: Jefe de Depósito Sarandí
+  area: Operaciones
+  reports_to: P010
+
+- key: P013
+  title: Supervisora de Cámaras Frías
+  area: Operaciones
+  reports_to: P012
+
+- key: P014
+  title: Referente de Seguridad e Higiene
+  area: Operaciones
+  reports_to: P010
+
+- key: P015
+  title: Jefe de Transporte y Distribución
+  area: Logística
+  reports_to: P010
+
+- key: P016
+  title: Referente de Logística
+  area: Logística
+  reports_to: P015
+
+- key: P017
+  title: Responsable de Compras y Administración
+  area: Compras
+  reports_to: P003
+
+- key: P018
+  title: Jefe de Compras
+  area: Compras
+  reports_to: P017
+
+- key: P019
+  title: Jefe de Sistemas
+  area: Sistemas
+  reports_to: P003
+
+- key: P020
+  title: Referente de Mesa de Ayuda y Sistemas
+  area: Sistemas
+  reports_to: P019
+
+- key: P021
+  title: Responsable de People
+  area: Recursos Humanos
+  reports_to: P003
+
+- key: P022
+  title: Jefa de Recursos Humanos
+  area: Recursos Humanos
+  reports_to: P021
+
+- key: P023
+  title: Gerente Financiero
+  area: Finanzas
+  reports_to: P003
+
+- key: P024
+  title: Jefe de Tesorería
+  area: Finanzas
+  reports_to: P023
+
+- key: P025
+  title: Analista de Tesorería
+  area: Finanzas
+  reports_to: P024
+
+- key: P026
+  title: Asistente de Tesorería
+  area: Finanzas
+  reports_to: P024
+
+- key: P027
+  title: Responsable de Impuestos
+  area: Finanzas
+  reports_to: P023

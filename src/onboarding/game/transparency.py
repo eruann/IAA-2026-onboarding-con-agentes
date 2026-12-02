@@ -99,12 +99,20 @@ def stored_data(person_key: str, session: Session | None = None) -> StoredData |
         person = db_session.scalar(select(Person).where(Person.key == person_key))
         if person is None:
             return None
-        manager = db_session.scalar(select(Person).where(Person.key == person.manager_key))
+        position = person.position
+        bosses = []
+        if position is not None and position.reports_to is not None:
+            bosses = db_session.scalars(
+                select(Person.name)
+                .where(Person.position_id == position.reports_to)
+                .order_by(Person.name)
+            ).all()
         profile = [
+            ("Legajo", person.key),
             ("Nombre", person.name),
-            ("Rol", person.role),
-            ("Área", person.area),
-            ("Jefe directo", manager.name if manager else "—"),
+            ("Puesto", position.title if position else "—"),
+            ("Área", position.area if position else "—"),
+            ("Jefe directo", ", ".join(bosses) or "—"),
             ("Ingresante", "Sí" if person.is_newcomer else "No"),
         ]
 

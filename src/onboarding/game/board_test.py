@@ -18,10 +18,12 @@ def _quest(key: str, points: int) -> QuestRow:
 
 
 @pytest.mark.db
-def test_el_tablero_suma_las_aprobadas_y_descuenta_lo_canjeado(db_session: Session) -> None:
-    person = Person(key="t-ana", name="Ana", role="Analista", area="X", is_newcomer=True)
+def test_el_tablero_suma_las_aprobadas_y_descuenta_lo_canjeado(
+    db_session: Session, add_person
+) -> None:
+    person = add_person("t-ana", name="Ana", newcomer=True)
     quests = [_quest("t-a", 60), _quest("t-b", 50), _quest("t-c", 30)]
-    db_session.add_all([person, *quests])
+    db_session.add_all(quests)
     db_session.flush()
     for quest, status in zip(quests, ("approved", "approved", "pending"), strict=True):
         db_session.add(QuestAssignment(person_id=person.id, quest_id=quest.id, status=status))
@@ -49,84 +51,24 @@ def test_una_persona_sin_misiones_tiene_el_tablero_vacio(db_session: Session) ->
 
 
 @pytest.mark.db
-def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
-    db_session: Session,
-) -> None:
-    people_data = [
-        {
-            "key": "t-manager-a",
-            "name": "Jefa A",
-            "role": "Jefa",
-            "area": "X",
-            "is_newcomer": False,
-            "is_manager": True,
-            "manager_key": None,
-        },
-        {
-            "key": "t-manager-b",
-            "name": "Jefe B",
-            "role": "Jefe",
-            "area": "X",
-            "is_newcomer": False,
-            "is_manager": True,
-            "manager_key": None,
-        },
-        {
-            "key": "t-new-a1",
-            "name": "Ingresante A1",
-            "role": "Analista",
-            "area": "X",
-            "is_newcomer": True,
-            "manager_key": "t-manager-a",
-        },
-        {
-            "key": "t-new-a2",
-            "name": "Ingresante A2",
-            "role": "Analista",
-            "area": "X",
-            "is_newcomer": True,
-            "manager_key": "t-manager-a",
-        },
-        {
-            "key": "t-new-b1",
-            "name": "Ingresante B1",
-            "role": "Analista",
-            "area": "X",
-            "is_newcomer": True,
-            "manager_key": "t-manager-b",
-        },
-        {
-            "key": "t-new-unmanaged",
-            "name": "Ingresante sin equipo",
-            "role": "Analista",
-            "area": "X",
-            "is_newcomer": True,
-        },
+def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(db_session: Session, add_person) -> None:
+    manager_a = add_person("t-manager-a", name="Jefa A")
+    manager_b = add_person("t-manager-b", name="Jefe B")
+    newcomers = [
+        add_person("t-new-a1", name="Ingresante A1", boss=manager_a, newcomer=True),
+        add_person("t-new-a2", name="Ingresante A2", boss=manager_a, newcomer=True),
+        add_person("t-new-b1", name="Ingresante B1", boss=manager_b, newcomer=True),
     ]
-    people = [
-        Person(
-            key=item["key"],
-            name=item["name"],
-            role=item["role"],
-            area=item["area"],
-            is_newcomer=item["is_newcomer"],
-            is_manager=item.get("is_manager", False),
-            manager_key=item.get("manager_key"),
-        )
-        for item in people_data
-    ]
+    add_person("t-new-unmanaged", name="Ingresante sin equipo", newcomer=True)
     quests = [_quest("t-team-mission-a", 10), _quest("t-team-mission-b", 20)]
-    db_session.add_all([*people, *quests])
+    db_session.add_all(quests)
     db_session.flush()
-    people_by_key = {person.key: person for person in people}
     db_session.add_all(
         [
             QuestAssignment(
-                person_id=people_by_key[person_key].id,
-                quest_id=quests[index % len(quests)].id,
-                status="submitted",
+                person_id=person.id, quest_id=quests[index % len(quests)].id, status="submitted"
             )
-            for index, person_key in enumerate(("t-new-a1", "t-new-a2", "t-new-b1"))
+            for index, person in enumerate(newcomers)
         ]
     )
     db_session.flush()
@@ -143,34 +85,14 @@ def test_el_tablero_filtra_ingresantes_y_misiones_por_jefe(
 
 
 @pytest.mark.db
-def test_el_tablero_del_gerente_incluye_ingresantes_de_sus_jefes(db_session: Session) -> None:
-    manager = Person(
-        key="t-manager-root",
-        name="Gerente",
-        role="Gerente",
-        area="X",
-        is_newcomer=False,
-        is_manager=True,
-    )
-    team_manager = Person(
-        key="t-manager-team",
-        name="Jefa de Operaciones",
-        role="Jefa",
-        area="X",
-        is_newcomer=False,
-        is_manager=True,
-        manager_key="t-manager-root",
-    )
-    newcomer = Person(
-        key="t-new-indirect",
-        name="Ana",
-        role="Analista",
-        area="X",
-        is_newcomer=True,
-        manager_key="t-manager-team",
-    )
+def test_el_tablero_del_gerente_incluye_ingresantes_de_sus_jefes(
+    db_session: Session, add_person
+) -> None:
+    manager = add_person("t-manager-root", name="Gerente")
+    team_manager = add_person("t-manager-team", name="Jefa de Operaciones", boss=manager)
+    newcomer = add_person("t-new-indirect", name="Ana", boss=team_manager, newcomer=True)
     quest = _quest("t-mission-indirect", 10)
-    db_session.add_all([manager, team_manager, newcomer, quest])
+    db_session.add(quest)
     db_session.flush()
     db_session.add(QuestAssignment(person_id=newcomer.id, quest_id=quest.id, status="submitted"))
     db_session.flush()
@@ -182,16 +104,37 @@ def test_el_tablero_del_gerente_incluye_ingresantes_de_sus_jefes(db_session: Ses
 
 
 @pytest.mark.db
+def test_quien_ocupa_un_puesto_aprobador_ve_lo_que_le_toca(db_session: Session, add_person) -> None:
+    jefa = add_person("t-jefa")
+    ana = add_person("t-ana", name="Ana", boss=jefa, newcomer=True)
+    mesa = add_person("t-mesa", title="Referente de Mesa de Ayuda")
+    by_position = _quest("t-casilla", 10)
+    by_position.approver, by_position.approver_position_id = "position", mesa.position_id
+    by_manager = _quest("t-almuerzo", 10)
+    db_session.add_all([by_position, by_manager])
+    db_session.flush()
+    for quest in (by_position, by_manager):
+        db_session.add(QuestAssignment(person_id=ana.id, quest_id=quest.id, status="submitted"))
+    db_session.flush()
+
+    board = manager_board(db_session, manager_key="t-mesa")
+
+    # Solo la misión de su puesto; Ana no es de su equipo
+    assert [item.quest_key for item in board.pending] == ["t-casilla"]
+    assert board.newcomers == []
+    # La jefa ve las dos: también puede decidir la del puesto
+    jefa_board = manager_board(db_session, manager_key="t-jefa")
+    assert {item.quest_key for item in jefa_board.pending} == {"t-casilla", "t-almuerzo"}
+
+
+@pytest.mark.db
 def test_el_tablero_del_jefe_muestra_lo_que_espera_algo_y_ordena_como_la_base(
-    db_session: Session,
+    db_session: Session, add_person
 ) -> None:
     # Con acentos y minúsculas: el orden tiene que ser el de Postgres, no el de Python
-    people = [
-        Person(key=f"t-{name}", name=name, role="Analista", area="X", is_newcomer=True)
-        for name in ("Ángela", "ana")
-    ]
+    people = [add_person(f"t-{name}", name=name, newcomer=True) for name in ("Ángela", "ana")]
     quests = [_quest("t-m1", 10), _quest("t-m2", 20), _quest("t-m3", 30)]
-    db_session.add_all([*people, *quests])
+    db_session.add_all(quests)
     db_session.flush()
     for person in people:
         for quest, status in zip(quests, ("pending", "submitted", "approved"), strict=True):
@@ -214,11 +157,11 @@ def test_el_tablero_del_jefe_muestra_lo_que_espera_algo_y_ordena_como_la_base(
 
 @pytest.mark.db
 def test_el_tablero_del_jefe_trae_claves_aprobador_y_la_ultima_evidencia(
-    db_session: Session,
+    db_session: Session, add_person
 ) -> None:
-    newcomer = Person(key="t-ev-ana", name="Ana", role="Analista", area="X", is_newcomer=True)
+    newcomer = add_person("t-ev-ana", name="Ana", newcomer=True)
     quest = _quest("t-ev-mision", 10)
-    db_session.add_all([newcomer, quest])
+    db_session.add(quest)
     db_session.flush()
     assignment = QuestAssignment(person_id=newcomer.id, quest_id=quest.id, status="submitted")
     db_session.add(assignment)

@@ -20,10 +20,11 @@ Estados: `propuesta` → `aceptada` → `reemplazada por 000X`.
 | [0007](0007-knowledge-layer.md) | Knowledge layer: documentos y red informal detrás de una sola puerta | aceptada |
 | [0008](0008-migraciones-al-arrancar.md) | Migraciones al arrancar el contenedor, no como pre-deploy | aceptada |
 | [0009](0009-interfaz-nicegui-y-talleres.md) | Interfaz web con NiceGUI y un taller por rol | aceptada |
-| [0010](0010-entrada-por-persona.md) | Entrada por persona, pantallas de Empleado y Jefe, talleres aparte | aceptada |
+| [0010](0010-entrada-por-persona.md) | Entrada por persona, pantallas de Empleado y Jefe, talleres aparte | aceptada; la jefatura, reemplazada por 0016 |
 | [0011](0011-una-carpeta-por-agente.md) | Una carpeta por agente, prompts al lado del código y la misma estructura en cada rol | aceptada; la parte de talleres, reemplazada por 0012 |
 | [0012](0012-taller-en-la-carpeta-del-agente.md) | El taller de cada rol vive en la carpeta de su agente | aceptada |
 | [0013](0013-producto-sin-andamiaje.md) | El producto funciona sin el andamiaje | aceptada |
 | [0014](0014-perfiles-de-modelo.md) | Perfiles de modelo: cada tarea pide lo que necesita | aceptada |
+| [0016](0016-personas-y-puestos.md) | Personas con legajo y puestos: el organigrama y quién aprueba van por puesto | aceptada |
 
 Plantilla: [_plantilla.md](_plantilla.md)

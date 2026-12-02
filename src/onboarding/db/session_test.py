@@ -19,7 +19,7 @@ def cleanup() -> Iterator[None]:
 
 
 def _person() -> Person:
-    return Person(key=KEY, name="Prueba", role="X", area="X", is_newcomer=False)
+    return Person(key=KEY, name="Prueba", is_newcomer=False)
 
 
 def _saved() -> Person | None:

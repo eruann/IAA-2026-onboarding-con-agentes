@@ -25,7 +25,7 @@ from onboarding.game.missions import (
     decide_mission,
     submit_evidence,
 )
-from onboarding.game.people import PersonCard, list_people
+from onboarding.game.people import PersonCard, list_people, org_chart_problems
 from onboarding.game.points import level_for
 from onboarding.game.quests import (
     MAX_QUESTS,
@@ -34,6 +34,7 @@ from onboarding.game.quests import (
     STATUS_LABELS,
     Quest,
     QuestStatus,
+    approver_label,
     check_quests,
     field_problems,
     is_positive_int,
@@ -75,6 +76,7 @@ __all__ = [
     "StoredData",
     "Tone",
     "apply_agent_review",
+    "approver_label",
     "check_quests",
     "current_tone",
     "decide_mission",
@@ -85,6 +87,7 @@ __all__ = [
     "list_people",
     "list_rewards",
     "manager_board",
+    "org_chart_problems",
     "quests_in_data",
     "redeem",
     "redemption_history",

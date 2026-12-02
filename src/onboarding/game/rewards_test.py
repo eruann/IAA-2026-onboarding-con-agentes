@@ -19,7 +19,7 @@ def _catalog(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _person_with_points(session: Session, points: int) -> Person:
-    person = Person(key="t-reward-user", name="Ana", role="Analista", area="X")
+    person = Person(key="t-reward-user", name="Ana")
     quest = QuestRow(
         key="t-reward-quest",
         title="Misión",

@@ -19,15 +19,18 @@ def _people_yaml(name: str) -> str:
     return (
         "- key: seed-test-ingresante\n"
         f"  name: {name}\n"
-        "  role: Analista\n"
-        "  area: Pruebas\n"
+        "  position: seed-test-puesto\n"
         "  is_newcomer: true\n"
     )
+
+
+POSITIONS_YAML = "- key: seed-test-puesto\n  title: Analista\n  area: Pruebas\n"
 
 
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch: pytest.MonkeyPatch):
     (tmp_path / "people.yaml").write_text(_people_yaml("Ingresante seed test"), encoding="utf-8")
+    (tmp_path / "positions.yaml").write_text(POSITIONS_YAML, encoding="utf-8")
     (tmp_path / "quests.yaml").write_text(QUESTS_YAML, encoding="utf-8")
     (tmp_path / "rewards.yaml").write_text("[]\n", encoding="utf-8")
     monkeypatch.setattr("onboarding.paths.DATA_DIR", tmp_path)
@@ -50,6 +53,7 @@ def test_seed_carga_datos_de_juego_sin_duplicar(db_session: Session, data_dir) -
     assert person is not None
     assert quest is not None
     assert person.name == "Ingresante seed test"
+    assert (person.position.key, person.position.title) == ("seed-test-puesto", "Analista")
     assert _assignments(db_session, person) == 1
 
 
@@ -87,3 +91,25 @@ def test_el_seed_avisa_las_misiones_mal_armadas_y_sigue(
 
     assert "Misión seed-test-quest: points tiene que ser un entero mayor que cero" in caplog.text
     assert db_session.scalar(select(QuestRow).where(QuestRow.key == "seed-test-quest"))
+
+
+@pytest.mark.db
+def test_el_seed_avisa_si_una_mision_apunta_a_un_puesto_vacante(
+    db_session: Session, data_dir, caplog: pytest.LogCaptureFixture
+) -> None:
+    (data_dir / "positions.yaml").write_text(
+        POSITIONS_YAML + "- key: seed-test-vacante\n  title: Mesa\n  area: Pruebas\n",
+        encoding="utf-8",
+    )
+    (data_dir / "quests.yaml").write_text(
+        QUESTS_YAML.replace(
+            "approver: manager", "approver: position\n  approver_position: seed-test-vacante"
+        ),
+        encoding="utf-8",
+    )
+
+    seed(with_corpus=False, session=db_session)
+
+    assert "el puesto seed-test-vacante está vacante" in caplog.text
+    quest = db_session.scalar(select(QuestRow).where(QuestRow.key == "seed-test-quest"))
+    assert quest.approver == "position" and quest.approver_position_id is not None

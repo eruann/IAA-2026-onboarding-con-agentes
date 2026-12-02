@@ -76,6 +76,45 @@ def db_session(database_url: str) -> Session:
 
 
 @pytest.fixture
+def add_person(db_session: Session):
+    """Suma una persona con su propio puesto, que depende del puesto de `boss`.
+
+        jefa = add_person("t-jefa")
+        ana = add_person("t-ana", boss=jefa, newcomer=True)
+        reemplazo = add_person("t-otra", position=jefa.position)  # mismo puesto
+
+    El puesto nuevo se llama `pos-<key>`, con `title` y `area`.
+    """
+    from onboarding.game.models import Person, Position
+
+    def add(
+        key: str,
+        *,
+        boss: Person | None = None,
+        newcomer: bool = False,
+        name: str | None = None,
+        title: str = "Rol",
+        area: str = "X",
+        position: Position | None = None,
+    ) -> Person:
+        if position is None:
+            position = Position(
+                key=f"pos-{key}",
+                title=title,
+                area=area,
+                reports_to=boss.position_id if boss else None,
+            )
+            db_session.add(position)
+            db_session.flush()
+        person = Person(key=key, name=name or key, is_newcomer=newcomer, position=position)
+        db_session.add(person)
+        db_session.flush()
+        return person
+
+    return add
+
+
+@pytest.fixture
 def client() -> TestClient:
     return TestClient(create_app())
 

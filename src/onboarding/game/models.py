@@ -6,7 +6,8 @@
 """Tablas del juego. Titular: rol Experiencia.
 
 `approvals` registra quién aprobó y cuándo para poder medir las horas-persona
-de la organización.
+de la organización. Lo hecho queda con la persona (`people.id`); lo pendiente
+sigue al puesto (`positions`): ver ADR 0016.
 """
 
 from datetime import UTC, datetime
@@ -23,33 +24,50 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from onboarding.db.base import Base
+
+
+class Position(Base):
+    """Un puesto del organigrama. Lo pendiente (el equipo a cargo, las misiones que
+    aprueba) sigue al puesto: si cambia quién lo ocupa, lo hereda quien entra."""
+
+    __tablename__ = "positions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Código del puesto en data/positions.yaml (P001): no cambia aunque cambie el título
+    key: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    area: Mapped[str] = mapped_column(String(120), nullable=False)
+    reports_to: Mapped[int | None] = mapped_column(ForeignKey("positions.id", ondelete="SET NULL"))
 
 
 class Person(Base):
     __tablename__ = "people"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # Clave natural de data/people.yaml: el seed actualiza por acá y el grafo
-    # usa la misma para referirse a la persona.
+    # Legajo (E0001): el seed actualiza por acá. Nunca se reasigna; quien entra a un
+    # puesto que ya ocupaba otra persona tiene su propio legajo.
     key: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     slack_user_id: Mapped[str | None] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
-    role: Mapped[str] = mapped_column(String(160), nullable=False)
-    area: Mapped[str] = mapped_column(String(120), nullable=False)
     is_newcomer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    is_manager: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    manager_key: Mapped[str | None] = mapped_column(String(80))
+    # Varias personas pueden ocupar el mismo puesto
+    position_id: Mapped[int | None] = mapped_column(ForeignKey("positions.id", ondelete="SET NULL"))
+    position: Mapped[Position | None] = relationship()
 
 
 class QuestRow(Base):
     __tablename__ = "quests"
     __table_args__ = (
         CheckConstraint(
-            "approver IN ('manager', 'helpdesk', 'agent')",
+            "approver IN ('manager', 'position', 'agent')",
             name="ck_quests_approver",
+        ),
+        CheckConstraint(
+            "(approver = 'position') = (approver_position_id IS NOT NULL)",
+            name="ck_quests_approver_position",
         ),
     )
 
@@ -58,7 +76,10 @@ class QuestRow(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     points: Mapped[int] = mapped_column(Integer, nullable=False)
+    # manager: el jefe del ingresante; position: quien ocupe approver_position_id;
+    # agent: el agente
     approver: Mapped[str] = mapped_column(String(32), nullable=False)
+    approver_position_id: Mapped[int | None] = mapped_column(ForeignKey("positions.id"))
     evidence_required: Mapped[str] = mapped_column(Text, nullable=False)
 
 
@@ -115,7 +136,7 @@ class Approval(Base):
     __tablename__ = "approvals"
     __table_args__ = (
         CheckConstraint(
-            "approver_type IN ('manager', 'helpdesk', 'agent')",
+            "approver_type IN ('manager', 'position', 'agent')",
             name="ck_approvals_approver_type",
         ),
         CheckConstraint(
