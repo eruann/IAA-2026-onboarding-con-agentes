@@ -130,6 +130,8 @@ def _employee_board(
             if mission.status == "rejected" and mission.review_note:
                 ui.label(f"Te falta: {mission.review_note}").classes("text-negative")
             ui.label(mission.description).classes("texto-suave")
+            if mission.contact:
+                ui.label(f"Con quién: {mission.contact}").classes("text-caption")
             ui.label(f"Evidencia: {mission.evidence_required}").classes("text-caption")
             if on_submit is not None and mission.status in CAN_SUBMIT:
                 evidence = (

@@ -80,6 +80,10 @@ class QuestRow(Base):
     # agent: el agente
     approver: Mapped[str] = mapped_column(String(32), nullable=False)
     approver_position_id: Mapped[int | None] = mapped_column(ForeignKey("positions.id"))
+    # Con quién hay que hablar: quien ocupe este puesto cuando se muestra la misión
+    contact_position_id: Mapped[int | None] = mapped_column(
+        ForeignKey("positions.id", ondelete="SET NULL")
+    )
     evidence_required: Mapped[str] = mapped_column(Text, nullable=False)
 
 

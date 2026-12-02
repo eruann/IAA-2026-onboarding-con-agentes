@@ -69,6 +69,7 @@ def test_si_cambian_los_datos_actualiza_puesto_persona_y_mision(db_session: Sess
             "points": 25,
             "approver": "position",
             "approver_position": "data-test-jefa",
+            "contact_position": "data-test-analista",
         }
     ]
     sync_game_data(db_session, positions, people, quests)
@@ -80,6 +81,17 @@ def test_si_cambian_los_datos_actualiza_puesto_persona_y_mision(db_session: Sess
     assert (person.name, person.is_newcomer, person.position_id) == ("Otro", False, jefa.id)
     assert (analista.title, analista.area, analista.reports_to) == ("Analista Sr.", "Y", None)
     assert (quest.title, quest.points, quest.approver_position_id) == ("Misión nueva", 25, jefa.id)
+    assert quest.contact_position_id == analista.id
+
+
+@pytest.mark.db
+def test_un_contact_position_que_no_existe_queda_vacio(db_session: Session) -> None:
+    quests = [{**QUESTS[0], "contact_position": "data-test-no-existe"}]
+
+    sync_game_data(db_session, POSITIONS, PEOPLE, quests)
+
+    quest = db_session.scalar(select(QuestRow).where(QuestRow.key == "data-test-mision"))
+    assert quest.contact_position_id is None
 
 
 def test_el_organigrama_de_data_es_coherente() -> None:

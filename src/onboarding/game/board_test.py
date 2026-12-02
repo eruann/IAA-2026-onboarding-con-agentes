@@ -3,7 +3,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from onboarding.game.board import employee_board, manager_board
-from onboarding.game.models import Evidence, Person, QuestAssignment, QuestRow, Redemption
+from onboarding.game.models import (
+    Evidence,
+    Person,
+    Position,
+    QuestAssignment,
+    QuestRow,
+    Redemption,
+)
 
 
 def _quest(key: str, points: int) -> QuestRow:
@@ -178,3 +185,76 @@ def test_el_tablero_del_jefe_trae_claves_aprobador_y_la_ultima_evidencia(
 
     assert (item.quest_key, item.approver) == ("t-ev-mision", quest.approver)
     assert item.evidence == "La segunda, con lo que faltaba."
+
+
+def _mission(board, key: str):
+    return next(mission for mission in board.missions if mission.key == key)
+
+
+@pytest.mark.db
+def test_con_quien_hablar_sale_de_quien_ocupa_el_puesto_hoy(
+    db_session: Session, add_person
+) -> None:
+    ana = add_person("t-ana", name="Ana", newcomer=True)
+    pablo = add_person("t-pablo", name="Pablo", title="Referente de Logística")
+    quest = _quest("t-almuerzo", 40)
+    quest.contact_position_id = pablo.position_id
+    db_session.add(quest)
+    db_session.flush()
+    db_session.add(QuestAssignment(person_id=ana.id, quest_id=quest.id))
+    db_session.flush()
+
+    board = employee_board("t-ana", db_session)
+    assert _mission(board, "t-almuerzo").contact == "Pablo (Referente de Logística)"
+
+    # Pablo deja el puesto y entra Lucía: la misión pendiente sigue al puesto
+    lucia = add_person("t-lucia", name="Lucía", position=pablo.position)
+    pablo.position_id = None
+    db_session.flush()
+    board = employee_board("t-ana", db_session)
+    assert _mission(board, "t-almuerzo").contact == "Lucía (Referente de Logística)"
+
+    # Dos personas en el puesto: vale cualquiera
+    add_person("t-bruno", name="Bruno", position=lucia.position)
+    board = employee_board("t-ana", db_session)
+    assert _mission(board, "t-almuerzo").contact == "Bruno o Lucía (Referente de Logística)"
+
+
+@pytest.mark.db
+def test_con_quien_hablar_si_el_puesto_esta_vacante(db_session: Session, add_person) -> None:
+    ana = add_person("t-ana", name="Ana", newcomer=True)
+    vacante = Position(key="t-vacante", title="Referente de Logística", area="X")
+    db_session.add(vacante)
+    db_session.flush()
+    quest = _quest("t-almuerzo", 40)
+    quest.contact_position_id = vacante.id
+    db_session.add(quest)
+    db_session.flush()
+    db_session.add(QuestAssignment(person_id=ana.id, quest_id=quest.id, status="rejected"))
+    db_session.flush()
+
+    mission = _mission(employee_board("t-ana", db_session), "t-almuerzo")
+
+    assert mission.contact == "Referente de Logística (hoy vacante: preguntale a tu jefe)"
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("status", ["submitted", "approved"])
+def test_lo_ya_entregado_no_muestra_con_quien_hablar(
+    db_session: Session, add_person, status: str
+) -> None:
+    ana = add_person("t-ana", name="Ana", newcomer=True)
+    pablo = add_person("t-pablo", name="Pablo")
+    quest = _quest("t-almuerzo", 40)
+    quest.contact_position_id = pablo.position_id
+    sin_contacto = _quest("t-otra", 10)
+    db_session.add_all([quest, sin_contacto])
+    db_session.flush()
+    db_session.add(QuestAssignment(person_id=ana.id, quest_id=quest.id, status=status))
+    db_session.add(QuestAssignment(person_id=ana.id, quest_id=sin_contacto.id))
+    db_session.flush()
+
+    board = employee_board("t-ana", db_session)
+
+    assert _mission(board, "t-almuerzo").contact is None
+    assert _mission(board, "t-otra").contact is None

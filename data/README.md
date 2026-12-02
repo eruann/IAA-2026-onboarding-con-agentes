@@ -9,8 +9,9 @@ docker compose run --rm app python -m onboarding.seed
 
 | Archivo | Qué tiene |
 |---|---|
-| `people.yaml` | personas: nombre, área, rol, si es ingresante, jefatura y jefe directo |
-| `quests.yaml` | las 6-8 misiones: título, puntos, evidencia, quién aprueba |
+| `positions.yaml` | el organigrama: código del puesto, título, área y puesto de arriba |
+| `people.yaml` | personas: legajo, nombre, puesto que ocupan y si son ingresantes |
+| `quests.yaml` | las 6-8 misiones: título, puntos, evidencia, quién aprueba y, si hace falta, con qué puesto hablar |
 | `rewards.yaml` | catálogo ficticio de canje |
 
 El seed es idempotente: se puede correr todas las veces que haga falta. Por eso

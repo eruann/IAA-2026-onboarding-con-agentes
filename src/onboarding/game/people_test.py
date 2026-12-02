@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from onboarding.game.models import Person, Position, QuestRow
 from onboarding.game.people import (
+    holder_names,
     list_people,
     org_chart_problems,
     person_card,
@@ -124,6 +125,9 @@ def test_marca_lo_que_no_cierra_del_organigrama() -> None:
         {"key": "q1", "approver_position": "P4"},
         {"key": "q2", "approver_position": "P7"},
         {"key": "q3", "approver": "manager"},
+        {"key": "q4", "contact_position": "P1"},
+        {"key": "q5", "contact_position": "P4"},
+        {"key": "q6", "contact_position": "P6"},
     ]
 
     problems = org_chart_problems(positions, people, quests)
@@ -135,4 +139,20 @@ def test_marca_lo_que_no_cierra_del_organigrama() -> None:
         "E2: position P8 no existe",
         "misión q1: el puesto P4 está vacante",
         "misión q2: approver_position P7 no existe",
+        "misión q5: el puesto P4 está vacante",
+        "misión q6: contact_position P6 no existe",
     ]
+
+
+@pytest.mark.db
+def test_quienes_ocupan_cada_puesto(db_session: Session, add_person) -> None:
+    pablo = add_person("t-pablo", name="Pablo")
+    add_person("t-ana", name="Ana", position=pablo.position)
+    vacante = Position(key="t-vacante", title="Vacante", area="X")
+    db_session.add(vacante)
+    db_session.flush()
+
+    names = holder_names(db_session, [pablo.position_id, vacante.id])
+
+    assert names == {pablo.position_id: ["Ana", "Pablo"]}
+    assert holder_names(db_session, []) == {}

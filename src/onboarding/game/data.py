@@ -18,7 +18,7 @@ def sync_game_data(
 ) -> None:
     """Puestos, personas y misiones a la base; cada ingresante queda con todas las
     misiones. Un `reports_to`, `position` o `approver_position` que no existe queda
-    vacío (el seed avisa antes con `org_chart_problems`)."""
+    vacío, igual que un `contact_position` (el seed avisa antes con `org_chart_problems`)."""
     positions_by_key = {row.key: row for row in session.scalars(select(Position)).all()}
     for data in positions:
         position = positions_by_key.get(data["key"])
@@ -48,9 +48,14 @@ def sync_game_data(
 
     quests_by_key = {quest.key: quest for quest in session.scalars(select(QuestRow)).all()}
     for data in quests:
-        fields = {key: value for key, value in data.items() if key != "approver_position"}
-        approver_position = positions_by_key.get(data.get("approver_position") or "")
-        fields["approver_position_id"] = approver_position.id if approver_position else None
+        fields = {
+            key: value
+            for key, value in data.items()
+            if key not in ("approver_position", "contact_position")
+        }
+        for name in ("approver_position", "contact_position"):
+            position = positions_by_key.get(data.get(name) or "")
+            fields[f"{name}_id"] = position.id if position else None
         quest = quests_by_key.get(data["key"])
         if quest is None:
             quest = QuestRow(**fields)
