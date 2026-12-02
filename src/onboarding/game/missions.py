@@ -111,6 +111,9 @@ def decide_mission(
         )
         assignment.status = decision
         assignment.completed_at = datetime.now(UTC) if decision == "approved" else None
+        # La nota del agente era para el jefe; si queda, el ingresante la vería como
+        # "Te falta"
+        assignment.review_note = None
         db_session.flush()
 
 

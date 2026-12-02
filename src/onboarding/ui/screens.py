@@ -11,6 +11,7 @@ existe (el Empleado, sus misiones, puntos y nivel; el Jefe, el panel) y dejan
 marcado lo que falta.
 """
 
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -32,9 +33,16 @@ from onboarding.game import (
     reward_options,
     submit_evidence,
 )
-from onboarding.llm import get_chat_model, get_structured_model, model_catalog
+from onboarding.llm import ModelOption, get_chat_model, get_structured_model, model_catalog
 from onboarding.ui.chat import chat
 from onboarding.ui.layout import load_session, page_frame, setup_page, sidebar
+
+logger = logging.getLogger(__name__)
+
+# Lo que ve el jefe en el panel cuando el agente no pudo dar un veredicto
+# (el panel lo muestra como "El agente pidió revisión: …")
+AGENT_FAILED_NOTE = "no pudo dar un veredicto porque falló el modelo."
+AgentResult = tuple[str, str]  # (veredicto, nota)
 
 # El color de cada estado (el nombre sale de game.STATUS_LABELS, el mismo del panel)
 STATUS_COLORS = {
@@ -55,6 +63,26 @@ LOCAL_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
 def _local_date(iso: str) -> str:
     """Una fecha ISO de la base (en UTC) como día local: `dd/mm/aaaa`."""
     return datetime.fromisoformat(iso).astimezone(LOCAL_TIMEZONE).strftime("%d/%m/%Y")
+
+
+def _agent_review(person_key: str, quest_key: str, text: str, option: ModelOption) -> AgentResult:
+    """El agente revisa la evidencia con el modelo elegido en la barra lateral y su
+    veredicto queda guardado en la misión. Devuelve (veredicto, nota).
+
+    Si el modelo falla (sin key, sin red, una respuesta rara), la misión queda para el
+    jefe con una nota que lo dice. Si la misión ya no espera aprobación (el jefe la
+    decidió mientras el modelo contestaba), `apply_agent_review` tira `MissionError`.
+    """
+    try:
+        main = get_chat_model(provider=option.provider, model=option.model)
+        review = review_evidence(text, quest_key, get_structured_model(main))
+        verdict = review.verdict
+        note = review.missing if verdict == "incomplete" else review.reason
+    except Exception:
+        logger.exception("El agente no pudo revisar la evidencia de «%s»", quest_key)
+        verdict, note = "needs_review", AGENT_FAILED_NOTE
+    apply_agent_review(person_key, quest_key, verdict, note)
+    return verdict, note
 
 
 def _employee_board(
@@ -250,16 +278,6 @@ async def employee_screen() -> None:
         dialog.close()
         await show_board()
 
-    def agent_review(quest_key: str, text: str) -> tuple[str, str]:
-        """El agente revisa la evidencia con el modelo elegido en la barra lateral y su
-        veredicto queda guardado en la misión. Devuelve (veredicto, nota)."""
-        option = models[model_select.value]
-        model = get_structured_model(get_chat_model(provider=option.provider, model=option.model))
-        review = review_evidence(text, quest_key, model)
-        note = review.missing if review.verdict == "incomplete" else review.reason
-        apply_agent_review(person_key, quest_key, review.verdict, note)
-        return review.verdict, note
-
     async def submit(quest_key: str, text: str) -> None:
         try:
             await run.io_bound(submit_evidence, person_key, quest_key, text)
@@ -271,9 +289,19 @@ async def employee_screen() -> None:
                 "Listo: tu evidencia quedó entregada. Ahora la revisa tu jefe.", type="positive"
             )
         else:
+            option = models[model_select.value]
             try:
-                verdict, note = await run.io_bound(agent_review, quest_key, text)
-            except Exception:  # sin modelo o sin red: la misión queda para el jefe
+                verdict, note = await run.io_bound(
+                    _agent_review, person_key, quest_key, text, option
+                )
+            except MissionError as error:
+                # El jefe la decidió mientras el modelo contestaba: el tablero lo muestra
+                ui.notify(str(error), type="warning")
+                await show_board()
+                return
+            except Exception:
+                # No se pudo guardar el veredicto: la misión sigue esperando al jefe
+                logger.exception("No se pudo guardar el veredicto del agente")
                 verdict, note = "needs_review", ""
             if verdict == "approved":
                 ui.notify("¡Misión aprobada! Ya sumaste los puntos.", type="positive")

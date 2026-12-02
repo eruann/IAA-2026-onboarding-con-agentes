@@ -286,6 +286,18 @@ def test_revision_humana_queda_para_el_jefe_con_el_motivo(db_session: Session, t
 
 
 @pytest.mark.db
+def test_si_el_jefe_rechaza_no_queda_la_nota_del_agente(db_session: Session, team) -> None:
+    submit_evidence("m-ana", "m-agente", "Hice algo.", db_session)
+    apply_agent_review("m-ana", "m-agente", "needs_review", "No alcanza para decidir.", db_session)
+
+    decide_mission("m-jefa", "m-ana", "m-agente", "rejected", db_session)
+
+    # La nota era para el jefe: el ingresante no la tiene que ver como "Te falta"
+    [card] = [m for m in employee_board("m-ana", db_session).missions if m.key == "m-agente"]
+    assert (card.status, card.review_note) == ("rejected", None)
+
+
+@pytest.mark.db
 def test_el_agente_solo_revisa_sus_misiones_entregadas(db_session: Session, team) -> None:
     submit_evidence("m-ana", "m-jefe", "Listo.", db_session)
     with pytest.raises(MissionError, match="no la revisa el agente"):
