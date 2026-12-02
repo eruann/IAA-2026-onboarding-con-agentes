@@ -35,7 +35,9 @@ no del organigrama.
 - **Quién entra como jefe:** quien ocupa un puesto con puestos a cargo o un puesto
   que aprueba alguna misión. Sale del organigrama, no de un tilde por persona.
 - Los datos viven en `data/positions.yaml` (el organigrama) y `data/people.yaml`
-  (quién ocupa qué). La migración 0007 pasa las bases existentes: un puesto por
+  (quién ocupa qué). Salen del `data/people.yaml` anterior (roles y `manager_key`),
+  separado en personas y puestos; por ahora no se controlan contra
+  `corpus/organigrama.md`. La migración 0007 pasa las bases existentes: un puesto por
   persona con su rol de hoy, `manager_key` a `reports_to`, claves viejas a legajo y
   `helpdesk` a `position`.
 
