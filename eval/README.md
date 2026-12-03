@@ -7,6 +7,8 @@ que se mide.
 |---|---|---|
 | `rag_questions.yaml` | precisión y recall del retrieval | RAG |
 | `informal_network_ground_truth.yaml` | cobertura de la red informal | Grafo |
+| `knowledge_capture_benchmark.yaml` | qué captura el agente `extract_knowledge` (precisión, recall, criticidad) | Grafo |
+| `knowledge_capture_benchmark_gpt.yaml` | lo mismo, con casos escritos por otro modelo (GPT) | Grafo |
 | `baseline/` | el mismo onboarding hecho a mano, con horas registradas | PM |
 
 ## Reglas

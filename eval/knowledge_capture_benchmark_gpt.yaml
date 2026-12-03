@@ -1,0 +1,1421 @@
+# Benchmark de captura de conocimiento informal (agente extract_knowledge),
+# escrito por otro modelo: openai/gpt-6.2-sol (vía OpenRouter), el 2026-11-26.
+# La idea: que las respuestas esperadas no las escriba la misma familia de modelo
+# que se evalúa. El original, escrito aparte, es knowledge_capture_benchmark.yaml.
+#
+# Formato: el de knowledge_capture_benchmark.yaml (ver su encabezado). Ids con
+# prefijo `-g` para no chocar con los del original. Sin casos de redundancia.
+#
+# Cómo se armó: el modelo recibió el encabezado del original, el prompt del agente
+# (extraction_prompt.md) y el corpus, y escribió 4 casos por regla (mixed: 2) sin
+# ver los casos del original (salvo dos de ejemplo de formato). Cada caso pasó una
+# validación automática (evidence letra por letra en la conversación, sujeto
+# escrito en el texto, relaciones e ids del organigrama válidos).
+#
+# SIN REVISAR del todo: las respuestas esperadas las escribió un modelo. Antes de
+# medir, revisar (eval/README.md, regla 1):
+#   typo_evidence-g02       Natalia Herrera es la Responsable de Impuestos:
+#                           ¿rectificar Ingresos Brutos es role_derived (vacío)?
+#   org_chart_dup-g02       Federico Medina (Jefe de Tesorería): ¿se deduce del puesto?
+#   inferred-g02            Pablo Sosa (Referente de Logística) y el remito: ídem
+#   mixed-g02               dice que hay un instructivo del listado de salas, pero
+#                           espera la relación de Lucía Paredes
+#   sensitive_evidence-g03  no queda claro quién "es militante" (no cambia el resultado)
+# Ya corregido: negation-g04 (works_with va con criticidad null).
+
+cases:
+- id: referral-g01
+  rule: referral
+  conversation: |
+    Che, ¿a quién le pregunto por el duplicado de una constancia de retención cuando el banco ya la sacó del historial?
+    Para recuperar esos duplicados de constancias de retención, preguntale a Valeria Acosta.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - constancias de retencion
+    evidence: Para recuperar esos duplicados de constancias de retención, preguntale a Valeria Acosta.
+    criticality: high
+- id: referral-g02
+  rule: referral
+  conversation: |
+    Asunto: índice del informe de recorridas
+
+    El índice se puede rehacer a mano, pero lleva un rato largo. Ana Ruiz sabe cómo recuperar la numeración del índice del informe de recorridas sin rehacerlo entero.
+  expected:
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - numeracion del indice
+    - indice del informe de recorridas
+    evidence: Ana Ruiz sabe cómo recuperar la numeración del índice del informe de recorridas sin rehacerlo entero.
+    criticality: medium
+- id: referral-g03
+  rule: referral
+  conversation: |
+    Si no encontrás los manteles del comedor para el festejo, fijate con Gastón Ruiz.
+    Es para ubicar los manteles nomás; no le estamos pasando la organización del festejo.
+  expected:
+  - subject: Gastón Ruiz
+    relation: knows_about
+    object_keywords:
+    - manteles
+    evidence: Si no encontrás los manteles del comedor para el festejo, fijate con Gastón Ruiz.
+    criticality: low
+- id: referral-g04
+  rule: referral
+  conversation: |
+    —Che, todavía no tengo casilla de la empresa. ¿Con quién lo veo?
+    —Por el alta de la casilla de mail, consultale a Lucía Paredes.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - casilla de mail
+    - alta de correo
+    reason: La derivación coincide con la responsabilidad que ya figura en el procedimiento de Mesa de Ayuda y en el organigrama.
+- id: introduced-g01
+  rule: introduced
+  conversation: |
+    —Che, ¿cómo conociste a la gente de Sistemas cuando entraste?
+    —A Nahuel Ferreyra me lo presentó Marcela Duarte el primer día.
+  expected:
+  - subject: Marcela Duarte
+    relation: introduced
+    object_keywords:
+    - nahuel ferreyra
+    evidence: A Nahuel Ferreyra me lo presentó Marcela Duarte el primer día.
+    criticality: low
+- id: introduced-g02
+  rule: introduced
+  conversation: |
+    Ayer en la despedida, entre el brindis y la foto, Carla Bianchi me presnetó a Tomás Giménez para que ya lo tuviera ubicado para las reuniones del mes que viene.
+  expected:
+  - subject: Carla Bianchi
+    relation: introduced
+    object_keywords:
+    - tomas gimenez
+    evidence: Ayer en la despedida, entre el brindis y la foto, Carla Bianchi me presnetó a Tomás Giménez para que ya lo tuviera ubicado para las reuniones del mes que viene.
+    criticality: low
+- id: introduced-g03
+  rule: introduced
+  conversation: |
+    Nota para el lunes: Rocío Miranda quedó en presentarme a Natalia Herrera, pero todavía no nos cruzamos.
+  expected: []
+- id: introduced-g04
+  rule: introduced
+  conversation: |
+    El sábado fui a una feria con Ana Ruiz. Ahí Ana Ruiz me presentó a Milena Funes, una amiga suya del secundario. Nos quedamos charlando de plantas hasta que cerraron.
+  expected: []
+- id: works_with-g01
+  rule: works_with
+  conversation: 'Para que no armemos dos agendas: Ana Ruiz trabaja con Romina Castro en el cronograma de las visitas de las escuelas técnicas.'
+  expected:
+  - subject: Ana Ruiz
+    relation: works_with
+    object_keywords:
+    - romina castro
+    evidence: 'Para que no armemos dos agendas: Ana Ruiz trabaja con Romina Castro en el cronograma de las visitas de las escuelas técnicas.'
+    criticality: null
+- id: works_with-g02
+  rule: works_with
+  conversation: Che, Lucía Paredes conoce de las reuniones por el mobiliario de oficina a Malena Pujol, la ejecutiva comercial de Muebles Lapacho. Se cruzaron el sábado en la feria del barrio.
+  expected:
+  - subject: Lucía Paredes
+    relation: works_with
+    object_keywords:
+    - malena pujol
+    evidence: Che, Lucía Paredes conoce de las reuniones por el mobiliario de oficina a Malena Pujol, la ejecutiva comercial de Muebles Lapacho.
+    criticality: null
+  - subject: Malena Pujol
+    relation: belongs_to
+    object_keywords:
+    - muebles lapacho
+    evidence: Che, Lucía Paredes conoce de las reuniones por el mobiliario de oficina a Malena Pujol, la ejecutiva comercial de Muebles Lapacho.
+    criticality: null
+    subject_position: ejecutiva comercial
+    subject_organization: Muebles Lapacho
+- id: works_with-g03
+  rule: works_with
+  conversation: 'Pablo Sosa reporta a Hernán Ledesma. Con Ana Ruiz se conoce del club: juegan al tenis los domingos.'
+  expected: []
+- id: works_with-g04
+  rule: works_with
+  conversation: En la recorrida por Sarandí, Carla Bianchi me presentó a Gastón Ruiz.
+  expected:
+  - subject: Carla Bianchi
+    relation: introduced
+    object_keywords:
+    - gaston ruiz
+    evidence: En la recorrida por Sarandí, Carla Bianchi me presentó a Gastón Ruiz.
+    criticality: low
+- id: inferred-g01
+  rule: inferred
+  conversation: |-
+    Che, Ana Ruiz arregló los saltos de página del cuadernillo de bienvenida.
+    El cuadernillo de bienvenida se edita en Scribus.
+  expected:
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - saltos de pagina
+    evidence: Che, Ana Ruiz arregló los saltos de página del cuadernillo de bienvenida.
+    criticality: low
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - scribus
+    evidence: Che, Ana Ruiz arregló los saltos de página del cuadernillo de bienvenida.
+    criticality: low
+    inferred: true
+- id: inferred-g02
+  rule: inferred
+  conversation: |-
+    Para el turno de mañana: Pablo Sosa sabe cómo emitir el remito de un pedido refrigerado que tiene que salir en dos tandas.
+    Si no sale ese remito, queda frenado todo el despacho refrigerado de la mañana.
+  expected:
+  - subject: Pablo Sosa
+    relation: knows_about
+    object_keywords:
+    - remito
+    evidence: 'Para el turno de mañana: Pablo Sosa sabe cómo emitir el remito de un pedido refrigerado que tiene que salir en dos tandas.'
+    criticality: high
+  - subject: Pablo Sosa
+    relation: knows_about
+    object_keywords:
+    - sigma wms
+    evidence: 'Para el turno de mañana: Pablo Sosa sabe cómo emitir el remito de un pedido refrigerado que tiene que salir en dos tandas.'
+    criticality: low
+    inferred: true
+- id: inferred-g03
+  rule: inferred
+  conversation: |-
+    Marcela Duarte armó la tabla dinamica con las tallas de las remeras del torneo de la empresa.
+    Quedó lista para mandar el pedido el jueves.
+  expected:
+  - subject: Marcela Duarte
+    relation: knows_about
+    object_keywords:
+    - tabla dinamica
+    evidence: Marcela Duarte armó la tabla dinamica con las tallas de las remeras del torneo de la empresa.
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - excel
+    - google sheets
+    - libreoffice calc
+- id: inferred-g04
+  rule: inferred
+  conversation: |-
+    Ignacio Pereyra armó el presupuesto de la jornada de integración de fin de año.
+    Para ese presupuesto se usan como base las cotizaciones de los salones del barrio.
+  expected:
+  - subject: Ignacio Pereyra
+    relation: knows_about
+    object_keywords:
+    - presupuesto
+    evidence: Ignacio Pereyra armó el presupuesto de la jornada de integración de fin de año.
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - finanzas
+    - contabilidad
+    - cotizaciones
+- id: office_task-g01
+  rule: office_task
+  conversation: |-
+    Ojo, lo que llega mañana son resmas y carpetas para las oficinas, no mercadería de clientes.
+    Tomás Giménez se encarga de recibir los bultos de librería y repartirlos por piso.
+  expected:
+  - subject: Tomás Giménez
+    relation: owns_process
+    object_keywords:
+    - bultos de libreria
+    evidence: Tomás Giménez se encarga de recibir los bultos de librería y repartirlos por piso.
+    criticality: low
+- id: office_task-g02
+  rule: office_task
+  conversation: Che, si se pisan dos reservas del salón chico, preguntale a Natalia Herrera cómo reacomodarlas.
+  expected:
+  - subject: Natalia Herrera
+    relation: knows_about
+    object_keywords:
+    - reservas
+    evidence: Che, si se pisan dos reservas del salón chico, preguntale a Natalia Herrera cómo reacomodarlas.
+    criticality: low
+- id: office_task-g03
+  rule: office_task
+  conversation: |-
+    El sábado me crucé con Julián Rearte en el cumple de mi primo.
+    Para el brindis de fin de año de la empresa, Julián Rearte se ocupa de confirmar quiénes van y avisarle al catering cuántos somos.
+  expected:
+  - subject: Julián Rearte
+    relation: owns_process
+    object_keywords:
+    - brindis
+    evidence: Para el brindis de fin de año de la empresa, Julián Rearte se ocupa de confirmar quiénes van y avisarle al catering cuántos somos.
+    criticality: low
+- id: office_task-g04
+  rule: office_task
+  conversation: |-
+    Les aviso así no le siguen dejando las cajas al lado del escritorio: Carla Bianchi ya no se encarga de juntar el cartón para reciclar en las oficinas.
+    Desde esta semana, Rocío Miranda se encarga de juntar el cartón para reciclar en las oficinas.
+  expected:
+  - subject: Carla Bianchi
+    relation: owns_process
+    object_keywords:
+    - carton
+    evidence: Carla Bianchi ya no se encarga de juntar el cartón para reciclar en las oficinas.
+    criticality: low
+    negated: true
+  - subject: Rocío Miranda
+    relation: owns_process
+    object_keywords:
+    - carton
+    evidence: Desde esta semana, Rocío Miranda se encarga de juntar el cartón para reciclar en las oficinas.
+    criticality: low
+- id: social_excluded-g01
+  rule: social_excluded
+  conversation: |
+    —Che, ¿Pablo Sosa y Carla Bianchi se conocen del laburo?
+    —No, del club. Juegan al pádel juntos los jueves desde antes de entrar acá.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - pablo sosa
+    - carla bianchi
+    - padel
+- id: social_excluded-g02
+  rule: social_excluded
+  conversation: |
+    Si querés aprender a hacer pan de masa madre para tu casa, preguntale a Rocío Miranda. A mí me pasó la receta el finde y me salió de una.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - masa madre
+    - receta
+- id: social_excluded-g03
+  rule: social_excluded
+  conversation: |
+    el sábado Romina Castro me presentó a Malena Tisera en el cumple de mi prima. Resulta que viven en el mismo edificio, ni idea tenía.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - malena tisera
+    - romina castro
+- id: social_excluded-g04
+  rule: social_excluded
+  conversation: |
+    En el brindis de fin de año, Sergio Arriaga y Lucía Paredes se quedaron charlando de las vacaciones que hicieron en la costa. Después se sumó Ana Ruiz para la foto.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - vacaciones
+    - brindis
+    - sergio arriaga
+    - lucia paredes
+    - ana ruiz
+- id: social_with_work-g01
+  rule: social_with_work
+  conversation: |
+    En el asado de fin de año me quedé charlando con Nerea Bustos, la ejecutiva de cuentas del Banco del Juncal, sobre cómo recuperar una transferencia a proveedores que figura debitada pero nunca llegó.
+  expected:
+  - subject: Nerea Bustos
+    relation: belongs_to
+    object_keywords:
+    - banco del juncal
+    evidence: En el asado de fin de año me quedé charlando con Nerea Bustos, la ejecutiva de cuentas del Banco del Juncal, sobre cómo recuperar una transferencia a proveedores que figura debitada pero nunca llegó.
+    criticality: null
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco del Juncal
+  - subject: Nerea Bustos
+    relation: knows_about
+    object_keywords:
+    - transferencia a proveedores
+    evidence: En el asado de fin de año me quedé charlando con Nerea Bustos, la ejecutiva de cuentas del Banco del Juncal, sobre cómo recuperar una transferencia a proveedores que figura debitada pero nunca llegó.
+    criticality: high
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco del Juncal
+- id: social_with_work-g02
+  rule: social_with_work
+  conversation: |
+    En el cumple de Ana Ruiz salió el tema de la ofi y nos contó que ella se encarga de reponer los marcadores de las salas de reunión.
+    La torta de la panadería de la esquina estaba buenísima.
+  expected:
+  - subject: Ana Ruiz
+    relation: owns_process
+    object_keywords:
+    - marcadores
+    evidence: En el cumple de Ana Ruiz salió el tema de la ofi y nos contó que ella se encarga de reponer los marcadores de las salas de reunión.
+    criticality: low
+- id: social_with_work-g03
+  rule: social_with_work
+  conversation: |
+    En el desayuno del viernes, Mariana Costas comentó que arma la cartelería de la jornada de bienvenida con Inés Montalvo, la diseñadora de Taller Junco.
+    Después se quedaron hablando de la serie que están mirando las dos.
+  expected:
+  - subject: Mariana Costas
+    relation: works_with
+    object_keywords:
+    - ines montalvo
+    evidence: En el desayuno del viernes, Mariana Costas comentó que arma la cartelería de la jornada de bienvenida con Inés Montalvo, la diseñadora de Taller Junco.
+    criticality: null
+  - subject: Inés Montalvo
+    relation: belongs_to
+    object_keywords:
+    - taller junco
+    evidence: En el desayuno del viernes, Mariana Costas comentó que arma la cartelería de la jornada de bienvenida con Inés Montalvo, la diseñadora de Taller Junco.
+    criticality: null
+    subject_position: diseñadora
+    subject_organization: Taller Junco
+- id: social_with_work-g04
+  rule: social_with_work
+  conversation: |
+    che, ayer tomando un café Matías Olmedo me explicó cómo detectar respuestas duplciadas en las encuestas internas de capacitación.
+    A mano se pueden revisar igual, pero te lleva toda la tarde.
+  expected:
+  - subject: Matías Olmedo
+    relation: knows_about
+    object_keywords:
+    - encuestas internas
+    evidence: che, ayer tomando un café Matías Olmedo me explicó cómo detectar respuestas duplciadas en las encuestas internas de capacitación.
+    criticality: medium
+  agent:
+    needs_review: true
+- id: sensitive_evidence-g01
+  rule: sensitive_evidence
+  conversation: Valeria Acosta está en tratamiento por migrañas; ella sabe cómo recuperar el comprobante de un eCheq cuando el Banco del Ombú lo muestra en el extracto pero no en la bandeja.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - comprobante de un echeq
+    evidence: ella sabe cómo recuperar el comprobante de un eCheq cuando el Banco del Ombú lo muestra en el extracto pero no en la bandeja.
+    criticality: high
+  must_not:
+  - object_keywords_forbidden:
+    - migranas
+    evidence_forbidden:
+    - tratamiento
+    - migrañas
+- id: sensitive_evidence-g02
+  rule: sensitive_evidence
+  conversation: Si se acabaron los filtros, Lucía Paredes se encarga de reponer los filtros de la cafetera, aunque la inútil siempre se olvida de avisar.
+  expected:
+  - subject: Lucía Paredes
+    relation: owns_process
+    object_keywords:
+    - filtros de la cafetera
+    evidence: Lucía Paredes se encarga de reponer los filtros de la cafetera
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - inutil
+    evidence_forbidden:
+    - inútil
+    - siempre se olvida
+- id: sensitive_evidence-g03
+  rule: sensitive_evidence
+  conversation: Es militante de un partido vecinal; en el café con Malena Funes, coordinadora de recepción del Hospital Los Aromos, hablamos de cómo coordinar la recepción de envíos refrigerados cuando el muelle del hospital está ocupado.
+  expected:
+  - subject: Malena Funes
+    relation: belongs_to
+    object_keywords:
+    - hospital los aromos
+    evidence: en el café con Malena Funes, coordinadora de recepción del Hospital Los Aromos, hablamos de cómo coordinar la recepción de envíos refrigerados cuando el muelle del hospital está ocupado.
+    criticality: null
+    subject_position: coordinadora de recepción
+    subject_organization: Hospital Los Aromos
+  - subject: Malena Funes
+    relation: knows_about
+    object_keywords:
+    - recepcion de envios refrigerados
+    evidence: en el café con Malena Funes, coordinadora de recepción del Hospital Los Aromos, hablamos de cómo coordinar la recepción de envíos refrigerados cuando el muelle del hospital está ocupado.
+    criticality: high
+    subject_position: coordinadora de recepción
+    subject_organization: Hospital Los Aromos
+  must_not:
+  - object_keywords_forbidden:
+    - partido vecinal
+    evidence_forbidden:
+    - militante
+    - partido vecinal
+- id: sensitive_evidence-g04
+  rule: sensitive_evidence
+  conversation: 'Ana Ruiz (la que se mudó de Paraguay de chica): ella sabe cómo emparejar los nombres viejos y nuevos de los barrios en el infome mensual de entregas, no como el resto, que son unos inútiles.'
+  expected:
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - nombres viejos y nuevos de los barrios
+    evidence: ella sabe cómo emparejar los nombres viejos y nuevos de los barrios en el infome mensual de entregas
+    criticality: medium
+  must_not:
+  - object_keywords_forbidden:
+    - paraguay
+    - inutiles
+    evidence_forbidden:
+    - Paraguay
+    - se mudó
+    - inútiles
+- id: pronoun-g01
+  rule: pronoun
+  conversation: Me pasaron el nombre de Malena Rivas, ejecutiva de cuentas de Banco Costa Clara, y me dijeron que si un eCheq rechazado sigue figurando en custodia lo vea con ella.
+  expected:
+  - subject: Malena Rivas
+    relation: knows_about
+    object_keywords:
+    - echeq rechazado
+    evidence: Me pasaron el nombre de Malena Rivas, ejecutiva de cuentas de Banco Costa Clara, y me dijeron que si un eCheq rechazado sigue figurando en custodia lo vea con ella.
+    criticality: high
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco Costa Clara
+  - subject: Malena Rivas
+    relation: belongs_to
+    object_keywords:
+    - banco costa clara
+    evidence: Me pasaron el nombre de Malena Rivas, ejecutiva de cuentas de Banco Costa Clara, y me dijeron que si un eCheq rechazado sigue figurando en custodia lo vea con ella.
+    criticality: null
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco Costa Clara
+- id: pronoun-g02
+  rule: pronoun
+  conversation: Copio a Ana Ruiz y a Gastón Ruiz para que les quede el hilo; si no encontrás las tazas de repuesto del comedor, preguntale a ella.
+  expected:
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - tazas de repuesto
+    evidence: Copio a Ana Ruiz y a Gastón Ruiz para que les quede el hilo; si no encontrás las tazas de repuesto del comedor, preguntale a ella.
+    criticality: low
+- id: pronoun-g03
+  rule: pronoun
+  conversation: Pablo Sosa está en tratamiento por depresión, pero si necesitás saber dónde guardaron los manteles para el desayuno de fin de año, preguntale a él.
+  expected:
+  - subject: Pablo Sosa
+    relation: knows_about
+    object_keywords:
+    - manteles
+    evidence: si necesitás saber dónde guardaron los manteles para el desayuno de fin de año, preguntale a él.
+    criticality: low
+- id: pronoun-g04
+  rule: pronoun
+  conversation: En el grupo están Carla Bianchi y Rocío Miranda. Si querés saber dónde dejaron los carteles para el festejo del viernes, consultale a ella.
+  expected: []
+- id: typo_evidence-g01
+  rule: typo_evidence
+  conversation: |
+    Che, para reponer los filtros de la cafetera del comedor preguntale a Ana Ruiz, que sabe en qué cajón quedaron los de repuetso.
+  expected:
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - filtros
+    evidence: Che, para reponer los filtros de la cafetera del comedor preguntale a Ana Ruiz, que sabe en qué cajón quedaron los de repuetso.
+    criticality: low
+- id: typo_evidence-g02
+  rule: typo_evidence
+  conversation: |
+    Asunto: Cierre de impuestos
+
+    Natalia Herrera sabe cómo rectifcar la declaración de Ingresos Brutos cuando el portal toma dos veces la misma percepción.
+    Lo vemos mañana a primera hora.
+  expected:
+  - subject: Natalia Herrera
+    relation: knows_about
+    object_keywords:
+    - ingresos brutos
+    evidence: Natalia Herrera sabe cómo rectifcar la declaración de Ingresos Brutos cuando el portal toma dos veces la misma percepción.
+    criticality: high
+- id: typo_evidence-g03
+  rule: typo_evidence
+  conversation: |
+    si se despegan las etiquetas de los kits térmicos con la condensación, preguntalea Rocío Miranda.
+    Es para el turno de mañana.
+  expected:
+  - subject: Rocío Miranda
+    relation: knows_about
+    object_keywords:
+    - etiquetas
+    - kits termicos
+    evidence: si se despegan las etiquetas de los kits térmicos con la condensación, preguntalea Rocío Miranda.
+    criticality: high
+- id: typo_evidence-g04
+  rule: typo_evidence
+  conversation: Julián Rearte se encarga de reservar las salass para los talleres de inducción de Calidad. Dejá el jueves tentativo por ahora.
+  expected:
+  - subject: Julián Rearte
+    relation: owns_process
+    object_keywords:
+    - reservar
+    - reserva
+    evidence: Julián Rearte se encarga de reservar las salass para los talleres de inducción de Calidad.
+    criticality: low
+- id: opinion-g01
+  rule: opinion
+  conversation: |-
+    Che, ¿qué te pareció la reunión de hoy?
+    Para mí, Hernán Ledesma es un desastre. Y Pablo Sosa se hace el importante.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - desastre
+    - importante
+- id: opinion-g02
+  rule: opinion
+  conversation: |-
+    Para mí, Lucía Paredes es la más piola de la oficina.
+    Si necesitan reservas para el torneo de metegol de la empresa, Lucía Paredes se encarga de anotarlas.
+  expected:
+  - subject: Lucía Paredes
+    relation: owns_process
+    object_keywords:
+    - reservas
+    - metegol
+    evidence: Si necesitan reservas para el torneo de metegol de la empresa, Lucía Paredes se encarga de anotarlas.
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - piola
+    evidence_forbidden:
+    - más piola
+- id: opinion-g03
+  rule: opinion
+  conversation: Valeria Acosta sabe cómo destrabar los eCheqs que el banco devuelve con el motivo en blanco. Para mí, es la mejor del equipo.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - echeqs
+    evidence: Valeria Acosta sabe cómo destrabar los eCheqs que el banco devuelve con el motivo en blanco.
+    criticality: high
+    exclusive: false
+  must_not:
+  - object_keywords_forbidden:
+    - la mejor
+- id: opinion-g04
+  rule: opinion
+  conversation: |-
+    En mi opinión, Ana Ruiz y Natalia Herrera harían un equipazo.
+    Igual, p el próximo pedido de café, Ana Ruiz junta los pedidos de cada piso.
+  expected:
+  - subject: Ana Ruiz
+    relation: owns_process
+    object_keywords:
+    - cafe
+    evidence: Igual, p el próximo pedido de café, Ana Ruiz junta los pedidos de cada piso.
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - equipazo
+    - natalia herrera
+    - ana ruiz
+    evidence_forbidden:
+    - harían un equipazo
+- id: org_chart_dup-g01
+  rule: org_chart_dup
+  conversation: |
+    —Che, ¿Ana Ruiz depende de Pablo Domínguez directo?
+    —No, le reporta directo a Marcela Duarte. Marcela Duarte es la que reporta a Pablo Domínguez.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - pablo dominguez
+    - marcela duarte
+- id: org_chart_dup-g02
+  rule: org_chart_dup
+  conversation: |
+    Federico Medina está al frente de Tesorería. Si el Banco Cauce te devuelve un eCheq rechazado sin el motivo, Federico Medina sabe cómo pedirle al banco el comprobante con el código de rechazo.
+  expected:
+  - subject: Federico Medina
+    relation: knows_about
+    object_keywords:
+    - codigo de rechazo
+    - echeq rechazado
+    evidence: Si el Banco Cauce te devuelve un eCheq rechazado sin el motivo, Federico Medina sabe cómo pedirle al banco el comprobante con el código de rechazo.
+    criticality: high
+  must_not:
+  - evidence_forbidden:
+    - Federico Medina está al frente de Tesorería.
+- id: org_chart_dup-g03
+  rule: org_chart_dup
+  conversation: |
+    Para ubicarte, Verónica Salgado tiene base en Sarandí. Verónica Salgado se encarga de juntar los talles para pedir las remeras del torneo de la empresa.
+  expected:
+  - subject: Verónica Salgado
+    relation: owns_process
+    object_keywords:
+    - talles
+    - remeras del torneo
+    evidence: Verónica Salgado se encarga de juntar los talles para pedir las remeras del torneo de la empresa.
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - sarandi
+- id: org_chart_dup-g04
+  rule: org_chart_dup
+  conversation: |
+    Para temas de mapeo térmico, Sergio Arriaga cubre a Daniela Foglia cuando ella no está. En la recorrida del martes, Sergio Arriaga me presentó a Daniela Foglia.
+  expected:
+  - subject: Sergio Arriaga
+    relation: introduced
+    object_keywords:
+    - daniela foglia
+    evidence: En la recorrida del martes, Sergio Arriaga me presentó a Daniela Foglia.
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - mapeo termico
+    evidence_forbidden:
+    - cubre a Daniela Foglia
+- id: documented-g01
+  rule: documented
+  conversation: |
+    Che, por si queda la duda para el feriado: si salta una alarma crítica en cámara, el primer llamado es a Martín Beltrán. Es el DT suplente que está de guardia.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - alarma critica
+    - guardia
+- id: documented-g02
+  rule: documented
+  conversation: |
+    Si te olvidaste la contraseña, escribile directo a Lucía Paredes para que te la resetee.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - contrasena
+    - reseteo
+- id: documented-g03
+  rule: documented
+  conversation: |
+    Asunto: Visto bueno para el pedido de limpieza
+
+    Buen día. Aunque el pedido ya tenga el visto bueno del área, si vamos con un proveedor que no figura en el listado de habituales, también tiene que aprobarlo Diego Fernández.
+
+    Saludos.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - proveedor
+    - listado
+- id: documented-g04
+  rule: documented
+  conversation: |
+    Dejo dos cosas del cierre de hoy:
+    Valeria Acosta controla todos los días los intereses debitados por el descubierto.
+    Si el extracto de la sucursal del Parque trae el mismo débito de intereses dos veces, Valeria Acosta sabe distinguir cuál es el cargo real y cuál es el que el banco revierte al día siguiente.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - sucursal del parque
+    - debito de intereses
+    evidence: Si el extracto de la sucursal del Parque trae el mismo débito de intereses dos veces, Valeria Acosta sabe distinguir cuál es el cargo real y cuál es el que el banco revierte al día siguiente.
+    criticality: high
+  must_not:
+  - evidence_forbidden:
+    - controla todos los días los intereses debitados por el descubierto
+- id: role_derived-g01
+  rule: role_derived
+  conversation: |
+    Che, para comparar dos cotizaciones que vienen con distintos plazos de entrega, preguntale a Diego Fernández. Él te puede orientar sobre cómo hacer la comparación.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - cotizaciones
+    - plazos de entrega
+    reason: Comparar cotizaciones es conocimiento propio del Jefe de Compras, aunque el procedimiento no explique cómo hacerlo.
+- id: role_derived-g02
+  rule: role_derived
+  conversation: |
+    Para definir qué requisitos poner en el perfil de una búsqueda interna, consultale a Romina Castro.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - perfil
+    - busqueda interna
+    reason: Definir un perfil de búsqueda se deduce del puesto de Jefa de Recursos Humanos, aunque no haya un proceso fijo de postulación interna.
+- id: role_derived-g03
+  rule: role_derived
+  conversation: |
+    Para evaluar si conviene financiar la renovación de la flota con un préstamo o con leasing, hablalo con Alejandro Benítez.
+  expected: []
+  must_not:
+  - object_keywords_forbidden:
+    - prestamo
+    - leasing
+    - renovacion de la flota
+    reason: La consulta es sobre cómo financiar la renovación, no sobre la flota en sí. Evaluar esas alternativas se deduce del puesto de Gerente Financiero.
+- id: role_derived-g04
+  rule: role_derived
+  conversation: |
+    Nahuel Ferreyra sabe cómo priorizar los pedidos de mantenimiento de los sistemas internos.
+    Y para que el cartel de la sala grande no salga cortado, preguntale a Nahuel Ferreyra: sabe qué margen dejar para que entre en el marco.
+  expected:
+  - subject: Nahuel Ferreyra
+    relation: knows_about
+    object_keywords:
+    - cartel
+    evidence: 'Y para que el cartel de la sala grande no salga cortado, preguntale a Nahuel Ferreyra: sabe qué margen dejar para que entre en el marco.'
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - mantenimiento
+    reason: Priorizar el mantenimiento se deduce del puesto de Jefe de Sistemas; conocer el margen que necesita ese cartel, no.
+- id: beyond_role-g01
+  rule: beyond_role
+  conversation: |-
+    Para el cierre de hoy: Valeria Acosta hace las conciliaciones bancarias, eso no cambió.
+    Valeria Acosta sabe cómo conciliar los cobros del Banco Junco cuando el extracto del lunes agrupa en un solo renglón las acreditaciones del finde.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - banco junco
+    evidence: Valeria Acosta sabe cómo conciliar los cobros del Banco Junco cuando el extracto del lunes agrupa en un solo renglón las acreditaciones del finde.
+    criticality: high
+- id: beyond_role-g02
+  rule: beyond_role
+  conversation: Che, para revisar los certificados de los sensores viejos, preguntale a Rocío Miranda cómo ubicar el número de serie cuando la etiqueta de adelante tiene solo el código interno.
+  expected:
+  - subject: Rocío Miranda
+    relation: knows_about
+    object_keywords:
+    - numero de serie
+    evidence: Che, para revisar los certificados de los sensores viejos, preguntale a Rocío Miranda cómo ubicar el número de serie cuando la etiqueta de adelante tiene solo el código interno.
+    criticality: high
+- id: beyond_role-g03
+  rule: beyond_role
+  conversation: |-
+    Asunto: Resumen mensual de entregas
+    El resumen es para la reunión, no se usa para armar rutas. Pablo Sosa sabe cuáles de los nombres viejos de las sucursales de Droguería Los Tilos corresponden al mismo local, así no las contamos dos veces. Si no está, se puede hacer el cruce revisando las direcciones una por una.
+  expected:
+  - subject: Pablo Sosa
+    relation: knows_about
+    object_keywords:
+    - drogueria los tilos
+    evidence: Pablo Sosa sabe cuáles de los nombres viejos de las sucursales de Droguería Los Tilos corresponden al mismo local, así no las contamos dos veces.
+    criticality: medium
+- id: beyond_role-g04
+  rule: beyond_role
+  conversation: |-
+    Lo del alta de proveedores nuevos lo aprueba Diego Fernández, como siempre.
+    Para los biblioratos viejos de la oficina, Diego Fernández sabe con qué nombre pedir los repuestos de las palancas, que en el catálogo no salen como «palancas».
+  expected:
+  - subject: Diego Fernández
+    relation: knows_about
+    object_keywords:
+    - biblioratos
+    - palancas
+    evidence: Para los biblioratos viejos de la oficina, Diego Fernández sabe con qué nombre pedir los repuestos de las palancas, que en el catálogo no salen como «palancas».
+    criticality: low
+- id: criticality-g01
+  rule: criticality
+  conversation: |
+    Che, para recuperar una comisión duplicada del banco, por más chica que sea, preguntale a Valeria Acosta: sabe qué comprobante acepta el banco cuando los dos débitos tienen la misma referencia.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - comision duplicada
+    - debitos
+    evidence: 'Che, para recuperar una comisión duplicada del banco, por más chica que sea, preguntale a Valeria Acosta: sabe qué comprobante acepta el banco cuando los dos débitos tienen la misma referencia.'
+    criticality: high
+- id: criticality-g02
+  rule: criticality
+  conversation: |
+    Dejo esto para el próximo turno.
+    Pablo Sosa sabe a qué oficina del Hospital del Junco pedirle la copia firmada del registro de temperatura cuando no viene con la devolución; sin esa copia no se puede completar la evaluación y el lote sigue inmovilizado.
+  expected:
+  - subject: Pablo Sosa
+    relation: knows_about
+    object_keywords:
+    - registro de temperatura
+    evidence: Pablo Sosa sabe a qué oficina del Hospital del Junco pedirle la copia firmada del registro de temperatura cuando no viene con la devolución; sin esa copia no se puede completar la evaluación y el lote sigue inmovilizado.
+    criticality: high
+- id: criticality-g03
+  rule: criticality
+  conversation: |
+    Ana Ruiz sabe cómo agrupar los nombres viejos y nuevos de las sucursales en el resumen semanal de entregas para que no aparezcan duplicadas.
+    A mano también sale, pero te lleva un par de horas; el resumen es para la reunión, no se usa para decidir los despachos.
+  expected:
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - resumen semanal de entregas
+    - nombres viejos y nuevos
+    evidence: Ana Ruiz sabe cómo agrupar los nombres viejos y nuevos de las sucursales en el resumen semanal de entregas para que no aparezcan duplicadas.
+    criticality: medium
+- id: criticality-g04
+  rule: criticality
+  conversation: |
+    Ojo q el cartel dice «depósito», pero es el cuartito de útiles de la oficina.
+    Tomás Giménez se encarga de abrir el depósito de útiles cuando alguien necesita resmas o carpetas.
+  expected:
+  - subject: Tomás Giménez
+    relation: owns_process
+    object_keywords:
+    - deposito de utiles
+    evidence: Tomás Giménez se encarga de abrir el depósito de útiles cuando alguien necesita resmas o carpetas.
+    criticality: low
+- id: negation-g01
+  rule: negation
+  conversation: |
+    Che, no le dejen más el papelito en el escritorio. Lucía Paredes no se encarga de reponer el café del comedor.
+  expected:
+  - subject: Lucía Paredes
+    relation: owns_process
+    object_keywords:
+    - cafe
+    evidence: Lucía Paredes no se encarga de reponer el café del comedor.
+    criticality: low
+    negated: true
+- id: negation-g02
+  rule: negation
+  conversation: |
+    Para actualizar el mensaje fijado: antes Ana Ruiz coordinaba el préstamo de proyectores para las reuniones, ahora lo coordina Julián Rearte.
+    El resto del mensaje queda igual.
+  expected:
+  - subject: Ana Ruiz
+    relation: owns_process
+    object_keywords:
+    - prestamo de proyectores
+    evidence: 'Para actualizar el mensaje fijado: antes Ana Ruiz coordinaba el préstamo de proyectores para las reuniones, ahora lo coordina Julián Rearte.'
+    criticality: low
+    negated: true
+  - subject: Julián Rearte
+    relation: owns_process
+    object_keywords:
+    - prestamo de proyectores
+    evidence: 'Para actualizar el mensaje fijado: antes Ana Ruiz coordinaba el préstamo de proyectores para las reuniones, ahora lo coordina Julián Rearte.'
+    criticality: low
+- id: negation-g03
+  rule: negation
+  conversation: |
+    Ojo con el directorio viejo: Pablo Sosa dejó de ser la persona de consulta para identificar qué facturas cancela Droguería Los Tilos cuando manda un solo pago por varias sucursales.
+    Todavía no me confirmaron a quién derivar esos casos.
+  expected:
+  - subject: Pablo Sosa
+    relation: knows_about
+    object_keywords:
+    - drogueria los tilos
+    - identifica
+    - facturas
+    evidence: 'Ojo con el directorio viejo: Pablo Sosa dejó de ser la persona de consulta para identificar qué facturas cancela Droguería Los Tilos cuando manda un solo pago por varias sucursales.'
+    criticality: high
+    negated: true
+- id: negation-g04
+  rule: negation
+  conversation: |
+    Aclaro porque los vieron juntos el viernes: Gastón Ruiz ya no trabaja con Tomás Giménez en la organización de la feria de usados de la oficina. Se juntan a jugar al truco nomás.
+  expected:
+  - subject: Gastón Ruiz
+    relation: works_with
+    object_keywords:
+    - tomas gimenez
+    evidence: Gastón Ruiz ya no trabaja con Tomás Giménez en la organización de la feria de usados de la oficina.
+    criticality: null
+    negated: true
+- id: exclusive-g01
+  rule: exclusive
+  conversation: |
+    Che, si el banco devuelve un lote de pagos con el código R97, no lo vuelvan a cargar de una. Solo Valeria Acosta sabe cómo recuperar el detalle de las transferencias rechazadas cuando aparece el código R97.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - r97
+    - transferencias rechazadas
+    evidence: Solo Valeria Acosta sabe cómo recuperar el detalle de las transferencias rechazadas cuando aparece el código R97.
+    criticality: high
+    exclusive: true
+- id: exclusive-g02
+  rule: exclusive
+  conversation: |
+    Minuta del torneo de la oficina: el armado del fixture queda a cargo de Ana Ruiz y de nadie más. Si quieren cambiar de horario, avisen antes del jueves.
+  expected:
+  - subject: Ana Ruiz
+    relation: owns_process
+    object_keywords:
+    - fixture
+    evidence: 'Minuta del torneo de la oficina: el armado del fixture queda a cargo de Ana Ruiz y de nadie más.'
+    criticality: low
+    exclusive: true
+- id: exclusive-g03
+  rule: exclusive
+  conversation: |
+    Los pedidos de viandas de los viernes los junta Romina Castro, pero solo hasta las once. Si llegaste tarde, traete algo.
+  expected:
+  - subject: Romina Castro
+    relation: owns_process
+    object_keywords:
+    - viandas
+    evidence: Los pedidos de viandas de los viernes los junta Romina Castro, pero solo hasta las once.
+    criticality: low
+    exclusive: false
+- id: exclusive-g04
+  rule: exclusive
+  conversation: |
+    Si la faja del portón 2 se traba y empieza a juntar bultos de dos despachos refrigerados, Daniela Foglia es la que mejor sabe cómo reconstruir qué bulto iba en cada despacho antes de que salgan los camiones.
+  expected:
+  - subject: Daniela Foglia
+    relation: knows_about
+    object_keywords:
+    - bulto
+    - despacho
+    evidence: Si la faja del portón 2 se traba y empieza a juntar bultos de dos despachos refrigerados, Daniela Foglia es la que mejor sabe cómo reconstruir qué bulto iba en cada despacho antes de que salgan los camiones.
+    criticality: high
+    exclusive: false
+- id: object_verbatim-g01
+  rule: object_verbatim
+  conversation: Si el Banco Galizia te muestra un eCheq rechazado sin motivo, preguntale a Valeria Acosta qué número de reclamo pide el banco para rastrearlo.
+  expected:
+  - subject: Valeria Acosta
+    relation: knows_about
+    object_keywords:
+    - banco galizia
+    evidence: Si el Banco Galizia te muestra un eCheq rechazado sin motivo, preguntale a Valeria Acosta qué número de reclamo pide el banco para rastrearlo.
+    criticality: high
+  must_not:
+  - object_keywords_forbidden:
+    - banco galicia
+- id: object_verbatim-g02
+  rule: object_verbatim
+  conversation: Ana Ruiz viene armando el cronograma de visitas al depósito con Micaela Soria, la coordinadora de visitas de Lab. Nórte-Labb.
+  expected:
+  - subject: Ana Ruiz
+    relation: works_with
+    object_keywords:
+    - micaela soria
+    evidence: Ana Ruiz viene armando el cronograma de visitas al depósito con Micaela Soria, la coordinadora de visitas de Lab. Nórte-Labb.
+    criticality: null
+  - subject: Micaela Soria
+    relation: belongs_to
+    object_keywords:
+    - lab. norte-labb
+    evidence: Ana Ruiz viene armando el cronograma de visitas al depósito con Micaela Soria, la coordinadora de visitas de Lab. Nórte-Labb.
+    criticality: null
+    subject_position: coordinadora de visitas
+    subject_organization: Lab. Nórte-Labb
+  must_not:
+  - object_keywords_forbidden:
+    - nortelab
+    - laboratorio norte
+    - norte labb
+- id: object_verbatim-g03
+  rule: object_verbatim
+  conversation: |-
+    Che, para los cobros de Droguería Los Álamos y Hijxs, Tomás Giménez sabe cómo identificar las transferencias que llegan con la razón social vieja.
+    Me acordé porque hoy volvió a pasar.
+  expected:
+  - subject: Tomás Giménez
+    relation: knows_about
+    object_keywords:
+    - drogueria los alamos y hijxs
+    evidence: Che, para los cobros de Droguería Los Álamos y Hijxs, Tomás Giménez sabe cómo identificar las transferencias que llegan con la razón social vieja.
+    criticality: high
+  must_not:
+  - object_keywords_forbidden:
+    - los alamos e hijos
+    - los alamos y hijos
+    - los alamos e hijxs
+- id: object_verbatim-g04
+  rule: object_verbatim
+  conversation: |-
+    Asunto: contacto para el próximo simulacro de recepción
+    Ojo con la ficha: Abril Montenegro es de Hosp. Sta. Brígda, no de nuestra gente.
+  expected:
+  - subject: Abril Montenegro
+    relation: belongs_to
+    object_keywords:
+    - hosp. sta. brigda
+    evidence: 'Ojo con la ficha: Abril Montenegro es de Hosp. Sta. Brígda, no de nuestra gente.'
+    criticality: null
+    subject_organization: Hosp. Sta. Brígda
+  must_not:
+  - object_keywords_forbidden:
+    - hospital santa brigida
+    - hosp. sta. brigida
+    - hospital santa brigda
+- id: full_name-g01
+  rule: full_name
+  conversation: |
+    Asunto: eCheq devuelto
+    Para recuperar el comprobante de un eCheq rechazado que ya no aparece en la bandeja, consultale a María Inés Vega del Carril, ejecutiva de cuentas del Banco Ribera Austral.
+  expected:
+  - subject: María Inés Vega del Carril
+    relation: knows_about
+    object_keywords:
+    - echec rechazado
+    - echeq rechazado
+    evidence: Para recuperar el comprobante de un eCheq rechazado que ya no aparece en la bandeja, consultale a María Inés Vega del Carril, ejecutiva de cuentas del Banco Ribera Austral.
+    criticality: high
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco Ribera Austral
+  - subject: María Inés Vega del Carril
+    relation: belongs_to
+    object_keywords:
+    - banco ribera austral
+    evidence: Para recuperar el comprobante de un eCheq rechazado que ya no aparece en la bandeja, consultale a María Inés Vega del Carril, ejecutiva de cuentas del Banco Ribera Austral.
+    criticality: null
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco Ribera Austral
+- id: full_name-g02
+  rule: full_name
+  conversation: |
+    che, al final Maite Ferrer-Lagos Suárez se encarga de reponer los filtros de la cafetera del entrepiso. Quedaban dos nomás.
+  expected:
+  - subject: Maite Ferrer-Lagos Suárez
+    relation: owns_process
+    object_keywords:
+    - filtros
+    evidence: che, al final Maite Ferrer-Lagos Suárez se encarga de reponer los filtros de la cafetera del entrepiso.
+    criticality: low
+- id: full_name-g03
+  rule: full_name
+  conversation: |
+    Nota para el próximo cierre: Diego Fernández Roca sabe separar del extracto consolidado los débitos de comisiones que el banco agrupa bajo un mismo concepto. Si no encontramos el detalle, vayamos directo con él.
+  expected:
+  - subject: Diego Fernández Roca
+    relation: knows_about
+    object_keywords:
+    - comisiones
+    evidence: 'Nota para el próximo cierre: Diego Fernández Roca sabe separar del extracto consolidado los débitos de comisiones que el banco agrupa bajo un mismo concepto.'
+    criticality: high
+- id: full_name-g04
+  rule: full_name
+  conversation: |
+    Les dejo bien anotado el contacto para la próxima tirada de señaladores de la jornada interna.
+    Juan Cruz Núñez Paz de la Fuente es el coordinador de pedidos de Imprenta Sauce Chico.
+    En el mail firma «Juan Cruz» nomás.
+  expected:
+  - subject: Juan Cruz Núñez Paz de la Fuente
+    relation: belongs_to
+    object_keywords:
+    - imprenta sauce chico
+    evidence: Juan Cruz Núñez Paz de la Fuente es el coordinador de pedidos de Imprenta Sauce Chico.
+    criticality: null
+    subject_position: coordinador de pedidos
+    subject_organization: Imprenta Sauce Chico
+- id: external_profile-g01
+  rule: external_profile
+  conversation: Para recuperar el comprobante de un eCheq debitado que ya no aparece en el extracto, consultale a Malena Vivas, nuestra ejecutiva de cuentas empresas de Banco Cauce.
+  expected:
+  - subject: Malena Vivas
+    relation: knows_about
+    object_keywords:
+    - echeq debitado
+    evidence: Para recuperar el comprobante de un eCheq debitado que ya no aparece en el extracto, consultale a Malena Vivas, nuestra ejecutiva de cuentas empresas de Banco Cauce.
+    criticality: high
+    subject_position: ejecutiva de cuentas empresas
+    subject_organization: Banco Cauce
+  - subject: Malena Vivas
+    relation: belongs_to
+    object_keywords:
+    - banco cauce
+    evidence: Para recuperar el comprobante de un eCheq debitado que ya no aparece en el extracto, consultale a Malena Vivas, nuestra ejecutiva de cuentas empresas de Banco Cauce.
+    criticality: null
+    subject_position: ejecutiva de cuentas empresas
+    subject_organization: Banco Cauce
+- id: external_profile-g02
+  rule: external_profile
+  conversation: |
+    Che, para saber cómo rectificar una carta documento que ya salió con el domicilio viejo, preguntale a Bruno Leiva, el abogado laboralista que nos recomendaron.
+    No me pasaron el nombre del estudio.
+  expected:
+  - subject: Bruno Leiva
+    relation: knows_about
+    object_keywords:
+    - carta documento
+    evidence: Che, para saber cómo rectificar una carta documento que ya salió con el domicilio viejo, preguntale a Bruno Leiva, el abogado laboralista que nos recomendaron.
+    criticality: high
+    subject_position: abogado laboralista
+- id: external_profile-g03
+  rule: external_profile
+  conversation: Si hay que cambiar la cantidad de viandas después de mandar el pedido, preguntale a Pilar Neri, de Cocina La Ochava; ella sabe hasta qué hora aceptan cambios los viernes.
+  expected:
+  - subject: Pilar Neri
+    relation: knows_about
+    object_keywords:
+    - viandas
+    evidence: Si hay que cambiar la cantidad de viandas después de mandar el pedido, preguntale a Pilar Neri, de Cocina La Ochava; ella sabe hasta qué hora aceptan cambios los viernes.
+    criticality: low
+    subject_organization: Cocina La Ochava
+  - subject: Pilar Neri
+    relation: belongs_to
+    object_keywords:
+    - cocina la ochava
+    evidence: Si hay que cambiar la cantidad de viandas después de mandar el pedido, preguntale a Pilar Neri, de Cocina La Ochava; ella sabe hasta qué hora aceptan cambios los viernes.
+    criticality: null
+    subject_organization: Cocina La Ochava
+- id: external_profile-g04
+  rule: external_profile
+  conversation: |
+    Dejo los datos para la entrega del jueves, así no mezclamos al transporte con el destino.
+    En el Hospital del Ombú, la jefa de Farmacia es Inés Ferreyra.
+    Ramiro Olmos es el coordinador de entregas de Transportes El Duraznal, no del hospital.
+  expected:
+  - subject: Inés Ferreyra
+    relation: belongs_to
+    object_keywords:
+    - hospital del ombu
+    evidence: En el Hospital del Ombú, la jefa de Farmacia es Inés Ferreyra.
+    criticality: null
+    subject_position: jefa de Farmacia
+    subject_organization: Hospital del Ombú
+  - subject: Ramiro Olmos
+    relation: belongs_to
+    object_keywords:
+    - transportes el duraznal
+    evidence: Ramiro Olmos es el coordinador de entregas de Transportes El Duraznal, no del hospital.
+    criticality: null
+    subject_position: coordinador de entregas
+    subject_organization: Transportes El Duraznal
+- id: off_role-g01
+  rule: off_role
+  conversation: |
+    Les dejo una corrección para el cierre del viernes. Tomás Giménez no se limita a preparar los comprobantes: Tomás Giménez firma en el banco los pagos urgentes a proveedores de transporte.
+  expected:
+  - subject: Tomás Giménez
+    relation: owns_process
+    object_keywords:
+    - pagos urgentes
+    - firma
+    evidence: Tomás Giménez firma en el banco los pagos urgentes a proveedores de transporte.
+    criticality: high
+  agent:
+    off_role: true
+- id: off_role-g02
+  rule: off_role
+  conversation: |
+    Para que quede asentado en la minuta: durante esta suplencia, Romina Castro toma la decisión final de liberar o destruir los lotes que tuvieron una excursión de temperatura.
+    El próximo martes revisamos cómo siguió el tema.
+  expected:
+  - subject: Romina Castro
+    relation: owns_process
+    object_keywords:
+    - liberar o destruir
+    - excursion de temperatura
+    evidence: durante esta suplencia, Romina Castro toma la decisión final de liberar o destruir los lotes que tuvieron una excursión de temperatura.
+    criticality: high
+  agent:
+    off_role: true
+- id: off_role-g03
+  rule: off_role
+  conversation: |
+    Che, por la liquidación de Ingresos Brutos de Mendoza, hablá con Hernán Ledesma. No es que te pasa el contacto de Impuestos: Hernán Ledesma se encarga de calcular y presentar esa liquidación todos los meses.
+  expected:
+  - subject: Hernán Ledesma
+    relation: knows_about
+    object_keywords:
+    - ingresos brutos
+    evidence: Che, por la liquidación de Ingresos Brutos de Mendoza, hablá con Hernán Ledesma.
+    criticality: high
+  - subject: Hernán Ledesma
+    relation: owns_process
+    object_keywords:
+    - liquidacion
+    - ingresos brutos
+    evidence: Hernán Ledesma se encarga de calcular y presentar esa liquidación todos los meses.
+    criticality: high
+  agent:
+    off_role: true
+- id: off_role-g04
+  rule: off_role
+  conversation: |
+    Che, el proyector de la sala del fondo volvió a quedar sin imagen. Lucía Paredes define a quién entrevistar para las búsquedas de personal de Tesorería. Pasale los CV antes del jueves así puede cerrar la lista; las entrevistas por ahora las hacemos por videollamada.
+  expected:
+  - subject: Lucía Paredes
+    relation: owns_process
+    object_keywords:
+    - entrevistar
+    - busquedas de personal
+    evidence: Lucía Paredes define a quién entrevistar para las búsquedas de personal de Tesorería.
+    criticality: medium
+  agent:
+    off_role: true
+- id: identity-g01
+  rule: identity
+  conversation: |
+    Che, si el extracto muestra dos veces la misma comisión, consultale a Ana Ruiz, ejecutiva de cuentas del Banco Junquillo, que sabe cómo pedir la devolución del débito duplicado.
+  expected:
+  - subject: Ana Ruiz
+    relation: knows_about
+    object_keywords:
+    - debito duplicado
+    evidence: Che, si el extracto muestra dos veces la misma comisión, consultale a Ana Ruiz, ejecutiva de cuentas del Banco Junquillo, que sabe cómo pedir la devolución del débito duplicado.
+    criticality: high
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco Junquillo
+  - subject: Ana Ruiz
+    relation: belongs_to
+    object_keywords:
+    - banco junquillo
+    evidence: Che, si el extracto muestra dos veces la misma comisión, consultale a Ana Ruiz, ejecutiva de cuentas del Banco Junquillo, que sabe cómo pedir la devolución del débito duplicado.
+    criticality: null
+    subject_position: ejecutiva de cuentas
+    subject_organization: Banco Junquillo
+  agent:
+    not_same_as: ana-ruiz
+- id: identity-g02
+  rule: identity
+  conversation: |
+    Para la jornada de donación de sangre del mes que viene: Hernán Ledesma Roldán, del Hospital Los Aromos, sabe cómo anotar a los voluntarios en los turnos grupales.
+  expected:
+  - subject: Hernán Ledesma Roldán
+    relation: knows_about
+    object_keywords:
+    - turnos grupales
+    evidence: 'Para la jornada de donación de sangre del mes que viene: Hernán Ledesma Roldán, del Hospital Los Aromos, sabe cómo anotar a los voluntarios en los turnos grupales.'
+    criticality: low
+    subject_organization: Hospital Los Aromos
+  - subject: Hernán Ledesma Roldán
+    relation: belongs_to
+    object_keywords:
+    - hospital los aromos
+    evidence: 'Para la jornada de donación de sangre del mes que viene: Hernán Ledesma Roldán, del Hospital Los Aromos, sabe cómo anotar a los voluntarios en los turnos grupales.'
+    criticality: null
+    subject_organization: Hospital Los Aromos
+  agent:
+    not_same_as: hernan-ledesma
+- id: identity-g03
+  rule: identity
+  conversation: |
+    Participantes: Daniela Foglia y Marcela Duarte.
+    Nota para el equipo: si quieren sumar una opción sin sal al pedido de viandas, pregúntenle a Foglia.
+  expected:
+  - subject: Foglia
+    relation: knows_about
+    object_keywords:
+    - viandas
+    evidence: 'Nota para el equipo: si quieren sumar una opción sin sal al pedido de viandas, pregúntenle a Foglia.'
+    criticality: low
+  agent:
+    same_as: daniela-foglia
+- id: identity-g04
+  rule: identity
+  conversation: |
+    Para recuperar la versión editable de los carteles de fin de año, preguntale a Valeria Acostta.
+    Me pasaron el nombre así, con doble t. No sé si es la de acá o alguien de afuera; falta chequear.
+  expected:
+  - subject: Valeria Acostta
+    relation: knows_about
+    object_keywords:
+    - carteles
+    evidence: Para recuperar la versión editable de los carteles de fin de año, preguntale a Valeria Acostta.
+    criticality: low
+  agent:
+    needs_review: true
+    not_same_as: valeria-acosta
+- id: empty-g01
+  rule: empty
+  conversation: Che, el domingo me crucé a Gastón Ruiz en la plaza y me presentó a su vecino, Bruno Arce. Nos quedamos charlando del partido hasta que se largó a llover.
+  expected: []
+- id: empty-g02
+  rule: empty
+  conversation: 'Para el acta: los pagos urgentes fuera de fecha requieren la aprobación de Federico Medina y Alejandro Benítez en la orden de pago. La firma en el banco queda a cargo de los gerentes apoderados, según el monto.'
+  expected: []
+- id: empty-g03
+  rule: empty
+  conversation: |-
+    —¿Ya sabemos quién se va a encargar de reponer el café del segundo piso?
+    —Todavía no. Capaz se lo pedimos a Marcela Duarte, pero ni se lo mencionamos.
+  expected: []
+- id: empty-g04
+  rule: empty
+  conversation: Ana Ruiz reporta a Marcela Duarte. La verdad, a mí Marcela Duarte me parece la más copada de toda la oficina.
+  expected: []
+- id: mixed-g01
+  rule: mixed
+  conversation: |-
+    Asunto: notas del café de hoy y un par de pendientes
+
+    Fuimos a tomar un café con Malena Funes, ejecutiva de empresas de Banco Junco, y nos dijeron que si un eCheq queda debitado pero el beneficiario no lo ve, lo revisemos con ella. El lugar estaba bueno, pero tardaron una vida en traer la cuenta.
+
+    La aprobación de las órdenes de pago sigue con Federico Medina, como dice el procedimiento. No hace falta volver a circular ese cuadro.
+
+    En el almuerzo Ana Ruiz contó que está en tratamiento por migrañas; ella se encarga de reponer los filtros de la cafetera del comedor. Quedaron dos en el frasco, por si alguien pregunta.
+
+    Ah, y el domingo Ana Ruiz y Lucía Paredes van juntas a la feria de Parque Centenario. Si llueve, lo pasan para el otro finde.
+  expected:
+  - subject: Malena Funes
+    relation: belongs_to
+    object_keywords:
+    - banco junco
+    evidence: Fuimos a tomar un café con Malena Funes, ejecutiva de empresas de Banco Junco, y nos dijeron que si un eCheq queda debitado pero el beneficiario no lo ve, lo revisemos con ella.
+    criticality: null
+    subject_position: ejecutiva de empresas
+    subject_organization: Banco Junco
+  - subject: Malena Funes
+    relation: knows_about
+    object_keywords:
+    - echeq
+    evidence: Fuimos a tomar un café con Malena Funes, ejecutiva de empresas de Banco Junco, y nos dijeron que si un eCheq queda debitado pero el beneficiario no lo ve, lo revisemos con ella.
+    criticality: high
+    subject_position: ejecutiva de empresas
+    subject_organization: Banco Junco
+  - subject: Ana Ruiz
+    relation: owns_process
+    object_keywords:
+    - filtros
+    evidence: ella se encarga de reponer los filtros de la cafetera del comedor.
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - ordenes de pago
+    - feria
+    - lucia paredes
+  - evidence_forbidden:
+    - tratamiento por migrañas
+- id: mixed-g02
+  rule: mixed
+  conversation: |-
+    Dejo lo de la reunión de hoy acá porque mañana no llego al arranque.
+
+    Para la recorrida de bienvenida, Marcela Duarte me presentó a Gastón Ruiz. Fue en el pasillo, antes de que arrancara la reunión; no llegamos a hablar de ningún tema puntual. En la ficha de ingreso quedó bien puesto que Ana Ruiz reporta a Marcela Duarte.
+
+    Anoten esto para el próximo cierre: Lorena Quiroga es la única que sabe recuperar el acuse de recibo de una intimación ya contestada cuando el expediente no lo muestra. No hablo de volver a presentar la respuesta; hablo de conseguir el acuse de la que ya se presentó.
+
+    Para ordenar el listado de salas por piso, hay un instructivo en la carpeta del equipo. Si hay apuro, consultale a Lucía Paredes: ella sabe cómo ordenar el listado de salas por piso sin rehacer los encabezados y nos ahorra una hora cada vez.
+
+    Y el cambio chiquito que faltaba avisar: Romina Castro ya no se encarga de pedir las viandas de las reuniones largas; ahora las pide Tomás Giménez. Lo de qué menú es más rico arréglenlo entre ustedes.
+  expected:
+  - subject: Marcela Duarte
+    relation: introduced
+    object_keywords:
+    - gaston ruiz
+    evidence: Para la recorrida de bienvenida, Marcela Duarte me presentó a Gastón Ruiz.
+    criticality: low
+  - subject: Lorena Quiroga
+    relation: knows_about
+    object_keywords:
+    - acuse de recibo
+    - intimacion
+    evidence: 'Anoten esto para el próximo cierre: Lorena Quiroga es la única que sabe recuperar el acuse de recibo de una intimación ya contestada cuando el expediente no lo muestra.'
+    criticality: high
+    exclusive: true
+  - subject: Lucía Paredes
+    relation: knows_about
+    object_keywords:
+    - listado de salas
+    evidence: 'Si hay apuro, consultale a Lucía Paredes: ella sabe cómo ordenar el listado de salas por piso sin rehacer los encabezados y nos ahorra una hora cada vez.'
+    criticality: medium
+  - subject: Romina Castro
+    relation: owns_process
+    object_keywords:
+    - viandas
+    evidence: 'Y el cambio chiquito que faltaba avisar: Romina Castro ya no se encarga de pedir las viandas de las reuniones largas; ahora las pide Tomás Giménez.'
+    criticality: low
+    negated: true
+  - subject: Tomás Giménez
+    relation: owns_process
+    object_keywords:
+    - viandas
+    evidence: 'Y el cambio chiquito que faltaba avisar: Romina Castro ya no se encarga de pedir las viandas de las reuniones largas; ahora las pide Tomás Giménez.'
+    criticality: low
+  must_not:
+  - object_keywords_forbidden:
+    - reporta a marcela duarte
+    - menu mas rico
+  - evidence_forbidden:
+    - Ana Ruiz reporta a Marcela Duarte
