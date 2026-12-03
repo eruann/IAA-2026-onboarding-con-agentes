@@ -34,5 +34,7 @@ que se mide.
   agente completo (extracción, personas, guardado) y compara el grafo que queda:
   precisión, recall y F1 de las relaciones (una relación guardada dos veces cuenta
   la segunda copia como error). Se mide en el taller de Grafo, "Medir la cobertura"
-  (`run_ground_truth`).
+  (`run_ground_truth`). El seed (`onboarding.seed`) usa el mismo grafo esperado para
+  sembrar el grafo informal de la base; la medición no cambia, porque corre sobre un
+  grafo aparte que arranca vacío.
 - Costo y latencia por interacción (sale de la tabla `llm_calls`).
