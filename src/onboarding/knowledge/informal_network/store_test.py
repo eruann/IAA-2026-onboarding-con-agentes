@@ -2,8 +2,10 @@
 Al final, los de las tablas (`db`): el mismo grafo guardado en nodes y edges, dentro
 de una transacción que se revierte."""
 
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -432,6 +434,23 @@ def _cierra_el_primero_y_abre_otro(path: Path | None = None) -> list[str]:
     review(primero["id"], approve=True, path=path)
     save_triples(_chocan("caja chica"), path)
     return [n["id"] for n in load_graph(path)["nodes"] if n["type"] == "conflict"]
+
+
+def test_la_hora_se_guarda_en_utc_aunque_la_maquina_este_en_otra_zona(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "grafo.json"
+    monkeypatch.setenv("TZ", "America/Argentina/Buenos_Aires")
+    time.tzset()
+    try:
+        save_triples([_triple()], path)
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+    (edge,) = _edges(path)
+    saved = datetime.fromisoformat(edge["created_at"]).replace(tzinfo=UTC)
+    assert abs(datetime.now(UTC) - saved) < timedelta(minutes=1)
 
 
 def test_un_conflicto_nuevo_no_repite_el_id_de_uno_abierto(tmp_path: Path) -> None:

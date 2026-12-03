@@ -161,7 +161,7 @@ def save_triples(triples: list[KnowledgeTriple], path: Path | None = None) -> Sa
     path = path or GRAPH_PATH
     graph = load_graph(path)
     report = SaveReport()
-    now = datetime.now().isoformat(timespec="seconds")
+    now = _now()
     edges = [_add(graph, triple, now, report) for triple in triples]
     # Al final: un conflicto con una relación posterior cambia el estado de una anterior
     report.statuses = [None if edge is None else edge["status"] for edge in edges]
@@ -320,7 +320,7 @@ def save_possible_match(
     """
     path = path or GRAPH_PATH
     graph = load_graph(path)
-    now = datetime.now().isoformat(timespec="seconds")
+    now = _now()
     source, target = _key(name_id or name), _key(candidate_id or candidate)
     _ensure_node(graph, source, "person", name)
     _ensure_node(graph, target, "person", candidate)
@@ -422,7 +422,7 @@ def review(edge_id: int, approve: bool, path: Path | None = None) -> str:
     edge = next((e for e in graph["edges"] if e["id"] == edge_id), None)
     if edge is None or edge["status"] != PENDING or edge["relation"] == "contradicts":
         raise ValueError(f"No hay nada pendiente de revisar con el id {edge_id}.")
-    now = datetime.now().isoformat(timespec="seconds")
+    now = _now()
     names = {n["id"]: n["name"] for n in graph["nodes"]}
 
     if edge["relation"] == "may_be_same":
@@ -796,8 +796,15 @@ def _edge_dict(row) -> dict:
     return edge
 
 
+def _now() -> str:
+    """La hora de un cambio, en UTC y como texto sin zona (así está en el grafo). En UTC
+    como el resto de la base, sin depender del reloj de la máquina; la pantalla que la
+    muestre la pasa a la hora local."""
+    return _as_text(datetime.now(UTC))
+
+
 def _as_datetime(value: str) -> datetime:
-    # El grafo guarda la hora como texto y sin zona; la tabla, con zona: se toma UTC
+    # El grafo guarda la hora como texto, en UTC y sin zona (`_now`); la tabla, con zona
     moment = datetime.fromisoformat(value)
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
