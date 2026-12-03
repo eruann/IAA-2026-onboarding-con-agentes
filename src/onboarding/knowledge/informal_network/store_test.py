@@ -415,6 +415,33 @@ def test_aprobar_una_contradiccion_rechaza_la_otra_y_cierra_el_conflicto(tmp_pat
     assert _edges(path, "contradicts") == []
 
 
+def _chocan(tema: str) -> list[KnowledgeTriple]:
+    """Dos personas que dicen ser las únicas a cargo del mismo tema: un conflicto."""
+    return [
+        _triple("Diego", tema, f"Diego es el único que hace {tema}.", exclusive=True),
+        _triple("Ana", tema, f"Ana es la única que hace {tema}.", exclusive=True),
+    ]
+
+
+def _cierra_el_primero_y_abre_otro(path: Path | None = None) -> list[str]:
+    """Dos conflictos abiertos, se cierra el primero y aparece uno nuevo: devuelve los
+    ids de los conflictos que quedan."""
+    save_triples(_chocan("compra de lápices"), path)
+    save_triples(_chocan("pago de facturas"), path)
+    primero = next(e for e in load_graph(path)["edges"] if e["target"] == "compra-de-lapices")
+    review(primero["id"], approve=True, path=path)
+    save_triples(_chocan("caja chica"), path)
+    return [n["id"] for n in load_graph(path)["nodes"] if n["type"] == "conflict"]
+
+
+def test_un_conflicto_nuevo_no_repite_el_id_de_uno_abierto(tmp_path: Path) -> None:
+    # Contar los conflictos (y no tomar el más alto) repetía conflicto-2
+    assert _cierra_el_primero_y_abre_otro(tmp_path / "grafo.json") == [
+        "conflicto-2",
+        "conflicto-3",
+    ]
+
+
 def test_rechazar_una_contradiccion_deja_la_otra_pendiente(tmp_path: Path) -> None:
     path = tmp_path / "grafo.json"
     save_triples(
@@ -795,6 +822,14 @@ def test_en_la_base_cerrar_un_conflicto_borra_su_nodo_y_sus_aristas(en_la_base: 
     graph = load_graph()
     assert "conflict" not in {n["type"] for n in graph["nodes"]}
     assert "contradicts" not in {e["relation"] for e in graph["edges"]}
+
+
+@pytest.mark.db
+def test_en_la_base_un_conflicto_nuevo_despues_de_cerrar_otro_se_guarda(
+    en_la_base: Session,
+) -> None:
+    # Con un id repetido, el guardado chocaba con la clave de nodes y se perdía todo
+    assert _cierra_el_primero_y_abre_otro() == ["conflicto-2", "conflicto-3"]
 
 
 @pytest.mark.db

@@ -639,8 +639,14 @@ def _add_conflict(graph: dict, first: dict, second: dict, now: str) -> None:
         edge["history"].append({"status": PENDING, "evidence": other["evidence"], "at": now})
 
     target_name = next(n["name"] for n in graph["nodes"] if n["id"] == first["target"])
-    n = sum(1 for node in graph["nodes"] if node["type"] == "conflict") + 1
-    conflict_id = f"conflicto-{n}"
+    # El más alto + 1, no la cantidad + 1: al cerrar un conflicto se borra su nodo, y
+    # contar repetiría el id de otro que sigue abierto (en las tablas, choca la clave)
+    taken = [
+        int(node["id"].removeprefix("conflicto-"))
+        for node in graph["nodes"]
+        if node["type"] == "conflict" and node["id"].removeprefix("conflicto-").isdigit()
+    ]
+    conflict_id = f"conflicto-{max(taken, default=0) + 1}"
     graph["nodes"].append(
         {
             "id": conflict_id,
