@@ -60,7 +60,8 @@ WORKSHOP = Workshop(
             "recall y F1 contra el grafo "
             "esperado, en total y por tipo de relación, con lo que falta, lo que sobra y lo "
             "que quedó repetido. Con 100 conversaciones tarda 15 a 20 minutos con Haiku "
-            "(unas 3 llamadas por conversación). Necesita un modelo con salida estructurada.",
+            "(unas 3 o 4 llamadas por conversación). Necesita un modelo con salida "
+            "estructurada.",
         ),
     ),
     embeds=(

@@ -232,6 +232,32 @@ def test_la_cobertura_cuenta_lo_esperado_y_lista_lo_demas() -> None:
     assert resultado.forbidden == ("Sergio Arriaga sabe de ser un genio: «Sergio es un genio.»",)
 
 
+def test_una_relacion_guardada_cuenta_para_una_sola_esperada() -> None:
+    # "serial" es keyword de los prefijos, y "seriales con ceros…" la trae: es otro
+    # dato de Carla, no una copia de los prefijos
+    temas = {"prefijos": ["prefijos", "serial"], "ceros": ["ceros", "planilla"]}
+    esperado = {
+        "nodes": [_persona("Carla Bianchi")]
+        + [{"key": k, "type": "topic", "name": k, "keywords": kws} for k, kws in temas.items()],
+        "edges": [
+            {"source": "carla-bianchi", "relation": "knows_about", "target": k, "said_in": {}}
+            for k in temas
+        ],
+    }
+    save_triples(
+        [
+            _relacion("Carla Bianchi", "knows_about", "prefijos del cliente en el serial", "P."),
+            # Trae dos keywords de los ceros y una de los prefijos: va a los ceros
+            _relacion("Carla Bianchi", "knows_about", "seriales con ceros de la planilla", "C."),
+        ]
+    )
+
+    resultado = coverage(load_graph(), esperado)
+
+    assert resultado.relations == scores(hits=2, errors=0, missing=0)
+    assert resultado.duplicated == ()
+
+
 def test_una_relacion_rechazada_no_cuenta() -> None:
     save_triples([_relacion("Daniela Foglia", "knows_about", "el burlete", "Lee.", "high")])
     (fila,) = pending()
