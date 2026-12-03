@@ -4,9 +4,11 @@
 
 """Consultas al grafo. Es lo que alimenta las misiones y las derivaciones.
 
-Primero se busca por palabras, sin modelo. Si no aparece nada, el modelo elige
-los temas del grafo más cercanos a la consulta ("IVA" -> "impuestos"). Con un
-modelo, además, ordena a las personas por quién encaja mejor con la pregunta.
+Primero se busca por palabras, sin modelo. Si quien consulta pasa un modelo y no
+aparece nada, el modelo elige los temas del grafo más cercanos a la consulta
+("IVA" -> "impuestos") y, además, ordena a las personas por quién encaja mejor con
+la pregunta. Sin modelo no se llama a ninguno: la llamada tiene que verse en quien
+consulta (sus `Models`), no quedar escondida acá.
 """
 
 import re
@@ -19,7 +21,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from onboarding.knowledge.informal_network.store import CONFIRMED, REJECTED, _key, load_graph
-from onboarding.llm import get_structured_model, load_prompt
+from onboarding.llm import load_prompt
 from onboarding.paths import CORPUS_DIR
 
 RELATED_PROMPT = Path(__file__).with_name("related_prompt.md")
@@ -156,8 +158,11 @@ def related_topics(question: str, model: BaseChatModel | None = None) -> list[st
     """Los temas del grafo más cercanos a la consulta, elegidos por el modelo.
 
     Solo devuelve nombres que están en el grafo: el modelo elige, no inventa.
-    Con el grafo vacío no llama al modelo.
+    Sin modelo o con el grafo vacío, no busca: devuelve una lista vacía. No hay un
+    modelo por defecto, para que la llamada se vea en quien consulta.
     """
+    if model is None:
+        return []
     names = [n["name"] for n in load_graph()["nodes"] if n["type"] in {"topic", "process"}]
     if not names:
         return []
@@ -169,7 +174,7 @@ def related_topics(question: str, model: BaseChatModel | None = None) -> list[st
         "properties": {"topics": {"type": "array", "items": {"type": "string", "enum": names}}},
         "required": ["topics"],
     }
-    chooser = (model or get_structured_model()).with_structured_output(schema, method="json_schema")
+    chooser = model.with_structured_output(schema, method="json_schema")
     listed = "\n".join(f"- {name}" for name in names)
     output = chooser.invoke(
         [
@@ -188,7 +193,8 @@ def what_is_known_about(
     """El procedimiento no escrito: lo que se dijo de un tema, con quién lo sabe.
 
     Mismo orden que `who_knows_about`. Cada `Fact` trae la frase que lo respalda.
-    Sin coincidencias por palabras, busca en los temas cercanos (`related_topics`).
+    Sin coincidencias por palabras y con `model`, busca en los temas cercanos
+    (`related_topics`). Sin `model`, solo por palabras.
     """
     facts = _ranked_facts(topic)
     if not facts:
@@ -301,6 +307,10 @@ def who_knows_about(
 
     Lo usa el agente cuando no hay soporte documental: en vez de inventar,
     responde "no tengo esta información, preguntale a X".
+
+    Sin `model`, busca solo por palabras y no llama a ningún modelo. Con `model`,
+    si no hay coincidencias busca en los temas cercanos y ordena por quién encaja
+    mejor: quien quiera eso pasa el suyo (por ejemplo, `models.structured`).
 
     Por defecto, solo los nombres: es lo acordado con los demás roles (RAG deriva
     con `people[0]`). Con `detailed=True`, la ficha de cada una (`Expert`): su

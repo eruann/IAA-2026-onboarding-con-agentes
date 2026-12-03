@@ -149,6 +149,23 @@ def test_un_tema_cercano_que_no_esta_en_el_grafo_se_descarta(grafo: Path, struct
     assert related_topics("IVA", structured_llm({"topics": ["IVA"]})) == []
 
 
+def test_sin_modelo_no_busca_temas_cercanos_ni_llama_a_un_modelo(
+    grafo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_triples([_triple("Joaquín", "impuestos")], grafo)
+
+    def no_se_llama(*args, **kwargs):
+        raise AssertionError("sin modelo no tenía que llamar a ninguno")
+
+    # Si volviera un modelo por defecto, saldría de acá
+    monkeypatch.setattr("onboarding.llm.get_structured_model", no_se_llama)
+    monkeypatch.setattr("onboarding.llm.get_chat_model", no_se_llama)
+
+    assert related_topics("liquidación de IVA") == []
+    assert what_is_known_about("liquidación de IVA") == []
+    assert _names("liquidación de IVA") == []
+
+
 def test_con_el_grafo_vacio_no_se_llama_al_modelo(grafo: Path, structured_llm) -> None:
     modelo = structured_llm({"topics": ["impuestos"]})
 
