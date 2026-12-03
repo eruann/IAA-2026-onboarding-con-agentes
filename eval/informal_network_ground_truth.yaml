@@ -8,7 +8,7 @@
 # mide: primero c01 a c20 y después cuatro tandas de 20 (c21 a c100), cada una con la
 # red anterior a la vista para sumar relaciones nuevas y repetir algunas. Se validó
 # solo: cada frase está letra por letra en su conversación y trae alguna keyword de
-# su tema. Una persona lo revisa antes de medir (eval/README.md, regla 1).
+# su tema. Una persona lo tiene que revisar antes de medir (eval/README.md, regla 1).
 # El 2026-12-01 las conversaciones pasaron de charlas de Slack a relatos de Ana Ruiz
 # en primera persona (las reescribió el mismo modelo): los datos son los mismos, y
 # cambiaron solo las frases de said_in y must_not, para que sigan letra por letra.
@@ -87,7 +87,7 @@ nodes:
   - {key: reposicion-cafe, type: process, name: Reposición de café de la oficina, keywords: [cafe]}
   - {key: carteles-bordes-cortados, type: topic, name: Cómo evitar que salgan cortados los bordes de los carteles de sala, keywords: [carteles]}
   - {key: homonimos-listas-visita, type: topic, name: Cómo distinguir homónimos en las listas de visita de auditoría, keywords: [listas de visita, homonimos]}
-  - {key: prefijos-actas-trazabilidad, type: topic, name: Prefijos agregados por el cliente en los seriales de las actas de trazabilidad, keywords: [prefijos, serial]}
+  - {key: prefijos-actas-trazabilidad, type: topic, name: Prefijos agregados por el cliente en los seriales de las actas de trazabilidad, keywords: [prefijos]}
   - {key: reserva-salas-compartidas, type: process, name: Reserva de salas compartidas, keywords: [reserva de salas]}
   - {key: retenciones-provinciales-duplicadas, type: topic, name: Retenciones provinciales duplicadas tras un cambio de jurisdicción, keywords: [retenciones]}
   - {key: salto-hora-constancias-termicas, type: topic, name: Saltos de hora por cambio de huso en constancias térmicas en papel, keywords: [salto de hora, saltos de hora, huso]}

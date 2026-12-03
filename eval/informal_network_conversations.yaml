@@ -2,7 +2,10 @@
 # eval/informal_network_ground_truth.yaml: lo que Ana Ruiz, Analista de Operaciones,
 # le cuenta al asistente al final de cada día de sus primeros meses, en primera
 # persona. Se le pasan al agente extract_knowledge en orden, una por vez, sobre un
-# grafo vacío, con `author` como quien escribe (la persona que entró a la app).
+# grafo vacío. `author` es quien escribe (la persona que entró a la app), pero
+# todavía no se le pasa al agente: el nodo no recibe quién escribe. Hasta que lo
+# reciba, lo que Ana cuenta de sí misma en primera persona no tiene a quién
+# atribuirse, y las relaciones esperadas con fuente ana-ruiz no se pueden acertar.
 #
 # SIN REVISAR. Las escribió openai/gpt-6.2-sol: primero como charlas de Slack
 # (2026-11-28, junto con el grafo esperado) y el 2026-12-01 reescritas como relatos,

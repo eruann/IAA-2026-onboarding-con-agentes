@@ -130,8 +130,11 @@ conversaciones de prueba (`eval/informal_network_conversations.yaml`).
 2. Pasar el guardado y las consultas del JSON a esas tablas.
 3. Que el agente de RAG use `who_knows_about()` para derivar cuando no hay
    documentación.
-4. Revisar el grafo esperado y las conversaciones de prueba (los escribió GPT; los
-   `note: dudoso` son para decidir) y recién ahí medir la cobertura.
+4. Revisar el grafo esperado y las conversaciones de prueba (los escribió GPT; las
+   relaciones dudosas quedaron marcadas con `tags`) y recién ahí medir la cobertura.
+5. Que el agente sepa quién escribe (el `author` de las conversaciones de prueba).
+   Hasta entonces, las relaciones esperadas de Ana Ruiz, que cuenta lo suyo en
+   primera persona, no se pueden acertar.
 
 ## Qué probar en el taller
 
@@ -165,7 +168,8 @@ conversaciones de prueba (`eval/informal_network_conversations.yaml`).
   Si el tema no está tal cual en el grafo, el modelo que elijas busca los
   cercanos.
 - **Medir la cobertura**: pasa las conversaciones de prueba por tu agente, en
-  orden, sobre un grafo vacío aparte (el tuyo no se toca), y te da la precisión, el
+  orden, sobre un grafo vacío aparte (el tuyo no se toca, pero mientras corre toda la
+  app lee y escribe ese grafo aparte), y te da la precisión, el
   recall y el F1 de las relaciones contra el grafo esperado, en total y por tipo de
   relación. Aciertos: las esperadas que están. Errores: lo que guardó de más y cada
   copia repetida de una esperada. Faltan: las esperadas que no están. Abajo, cuántas
@@ -178,7 +182,10 @@ conversaciones de prueba (`eval/informal_network_conversations.yaml`).
   por conversación). Podés comparar dos modelos: corren uno después del otro.
   Desde la terminal: `docker compose exec app python -c "from
   onboarding.agents.extract_knowledge.checks import run_ground_truth;
-  print(run_ground_truth())"` (usa el modelo estructurado del `.env`).
+  print(run_ground_truth())"` (usa el modelo estructurado del `.env`). Conviene la
+  terminal: corre en un proceso aparte y la app sigue usando tu grafo. Las
+  relaciones esperadas de Ana Ruiz todavía no cuentan: el agente no sabe quién
+  escribe (ver "Qué falta").
 
 ## Pedidos de plan para Claude Code o Codex
 

@@ -55,7 +55,9 @@ WORKSHOP = Workshop(
             run_ground_truth,
             "Medir la cobertura",
             "Pasa las conversaciones de prueba por tu agente, en orden, sobre un grafo "
-            "aparte (no toca el tuyo), y te da precisión, recall y F1 contra el grafo "
+            "aparte (no toca el tuyo, pero mientras corre toda la app usa ese grafo: "
+            "conviene correrla desde la terminal, ver el LEEME), y te da precisión, "
+            "recall y F1 contra el grafo "
             "esperado, en total y por tipo de relación, con lo que falta, lo que sobra y lo "
             "que quedó repetido. Con 100 conversaciones tarda 15 a 20 minutos con Haiku "
             "(unas 3 llamadas por conversación). Necesita un modelo con salida estructurada.",
