@@ -86,8 +86,10 @@ sigue:
   control que evita que el bot cite algo que no está.
 - **Chat**: el agente de conocimiento (`answer_question`). Busca con
   `retrieve`, responde citando documento y sección, y deriva si no encuentra
-  nada (con `who_knows_about`, del rol Grafo — hoy un stub, así que por ahora
-  deriva sin nombrar a nadie en ese caso puntual).
+  nada (con `who_knows_about`, del rol Grafo, que busca por palabras en el
+  grafo). Ojo: `retrieve` devuelve siempre los fragmentos más parecidos si hay
+  corpus, así que hoy solo deriva con la base vacía; que no invente cuando los
+  fragmentos no alcanzan depende del prompt.
 
 El set de preguntas (`eval/rag_questions.yaml`) se copia a la imagen al
 construirla: si lo cambiás, `docker compose up --build`.
