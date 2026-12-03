@@ -10,6 +10,7 @@ que se mide.
 | `informal_network_conversations.yaml` | las conversaciones de prueba de esa cobertura, en orden | Grafo |
 | `knowledge_capture_benchmark.yaml` | qué captura el agente `extract_knowledge` (precisión, recall, criticidad) | Grafo |
 | `knowledge_capture_benchmark_gpt.yaml` | lo mismo, con casos escritos por otro modelo (GPT) | Grafo |
+| `routing_messages.yaml` | a qué nodo manda el coordinador cada mensaje, según la pantalla | Agentes |
 | `baseline/` | el mismo onboarding hecho a mano, con horas registradas | PM |
 
 ## Reglas

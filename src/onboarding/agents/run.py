@@ -5,7 +5,8 @@
 """Un turno de conversación: la puerta de entrada al grafo para las interfaces.
 
 La interfaz web lo usa hoy y Slack después. Quien llama no arma el estado: pasa
-el texto, quién habla, la conversación previa y, si quiere, a qué nodo va.
+el texto, quién habla, desde qué pantalla, la conversación previa y, si quiere, a
+qué nodo va (sin `intent`, lo decide el coordinador).
 """
 
 from collections.abc import Sequence
@@ -16,7 +17,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
 from onboarding.agents.graph import build_graph
-from onboarding.agents.state import Intent, OnboardingState
+from onboarding.agents.state import Intent, OnboardingState, Screen
 
 # Un mensaje previo de la conversación: quién lo dijo y qué dijo
 Turn = tuple[Literal["user", "assistant"], str]
@@ -56,6 +57,7 @@ def run_turn(
     text: str,
     *,
     intent: Intent | None = None,
+    screen: Screen | None = None,
     actor_name: str | None = None,
     history: Sequence[Turn] = (),
     model: BaseChatModel | None = None,
@@ -64,6 +66,8 @@ def run_turn(
     state: OnboardingState = {"input": text, "messages": _messages(history)}
     if intent:
         state["intent"] = intent
+    if screen:
+        state["screen"] = screen
     if actor_name:
         state["actor_name"] = actor_name
 

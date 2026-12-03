@@ -27,5 +27,6 @@ Estados: `propuesta` → `aceptada` → `reemplazada por 000X`.
 | [0014](0014-perfiles-de-modelo.md) | Perfiles de modelo: cada tarea pide lo que necesita | aceptada |
 | [0015](0015-grafo-en-tablas.md) | El grafo de la red informal se guarda en las tablas nodes y edges | aceptada |
 | [0016](0016-personas-y-puestos.md) | Personas con legajo y puestos: el organigrama y quién aprueba van por puesto | aceptada |
+| [0018](0018-coordinador-clasifica-con-el-modelo.md) | El coordinador clasifica con el modelo y el código pone los límites | propuesta |
 
 Plantilla: [_plantilla.md](_plantilla.md)

@@ -68,8 +68,9 @@ la tabla de arriba).
 
 Lo que une a los agentes de todos los roles:
 
-1. **Coordinador:** decide a qué nodo va cada mensaje (hoy, un ruteo por
-   `intent` que elige quien llama).
+1. **Coordinador:** decide a qué nodo va cada mensaje según lo que dice y desde
+   qué pantalla viene (`agents/routing.py`, ADR 0018). Si quien llama pide un nodo
+   (`intent`, los talleres), gana.
 2. **Grafo y `run_turn`:** cómo se conectan los nodos y la entrada única que
    usan la interfaz y Slack.
 3. **Tools** (`agents/tools.py`): funciones chicas que los agentes pueden

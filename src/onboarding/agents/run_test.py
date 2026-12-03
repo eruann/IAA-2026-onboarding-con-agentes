@@ -13,6 +13,27 @@ def test_un_turno_devuelve_respuesta_y_recorrido(fake_llm: FakeListChatModel) ->
     assert result.path == ["answer_question"]
 
 
+def test_la_pantalla_llega_al_coordinador(fake_llm, structured_llm) -> None:
+    structured = structured_llm({"kind": "new_quest", "reason": "pide una misión"})
+
+    jefe = run_turn(
+        "Armame una misión", screen="manager", model=fake_llm, structured_model=structured
+    )
+
+    assert jefe.path == ["generate_quest"]
+
+
+@pytest.mark.usefixtures("no_knowledge")
+def test_desde_el_empleado_no_se_arman_misiones(fake_llm, structured_llm) -> None:
+    structured = structured_llm({"kind": "new_quest", "reason": "pide una misión"})
+
+    empleado = run_turn(
+        "Armame una misión", screen="employee", model=fake_llm, structured_model=structured
+    )
+
+    assert empleado.path == ["answer_question"]
+
+
 def test_pasa_el_nombre_y_la_conversacion_al_nodo(recording_llm) -> None:
     # generate_quest le pasa al modelo la conversación tal cual (ask_model)
     run_turn(

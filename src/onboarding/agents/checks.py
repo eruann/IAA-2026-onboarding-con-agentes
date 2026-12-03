@@ -8,14 +8,17 @@ encajan con el coordinador. No son parte del producto."""
 
 import time
 
+import yaml
 from langchain_core.language_models import BaseChatModel, FakeListChatModel
+from langchain_core.messages import AIMessage, HumanMessage
 
 from onboarding.agents.common import Models
-from onboarding.agents.graph import NODES, route
+from onboarding.agents.graph import NODES
+from onboarding.agents.routing import classify
 from onboarding.agents.run import TurnError, TurnResult, path_text, run_turn
-from onboarding.agents.state import Intent, OnboardingState
+from onboarding.agents.state import Intent, OnboardingState, Screen
 from onboarding.llm import get_structured_model, load_prompt
-from onboarding.paths import repo_relative
+from onboarding.paths import EVAL_DIR, repo_relative
 from onboarding.workshop import ChatHistory, markdown_table
 
 # De quién es cada nodo: lo declara cada agente (ver agents/graph.py)
@@ -23,6 +26,9 @@ NODE_ROLES = {node.name: node.role for node in NODES}
 # Lo que el coordinador espera que devuelva un nodo: claves del estado y su tipo
 STATE_KEYS = set(OnboardingState.__annotations__)
 SAMPLE_INPUT = "¿Quién es el jefe de Compras? Para Excel avanzado, preguntale a Diego."
+# Los mensajes con el nodo al que tendrían que ir, para medir el coordinador
+ROUTING_SET = EVAL_DIR / "routing_messages.yaml"
+SCREEN_NAMES = {"employee": "Empleado", "manager": "Jefe"}
 
 
 def _fake_model() -> BaseChatModel:
@@ -72,16 +78,71 @@ def check_nodes(use_real_model: bool = False, model: BaseChatModel | None = None
     return f"Mensaje de ejemplo: «{SAMPLE_INPUT}» · {which}\n\n{table}"
 
 
-def route_message(message: str) -> str:
-    """A qué nodo manda el coordinador un mensaje, sin correr el nodo."""
-    node = route({"input": message, "messages": []})
-    return f"El coordinador lo manda a **{node}** ({NODE_ROLES.get(node, '—')})."
+def route_message(
+    message: str, screen: Screen = "employee", model: BaseChatModel | None = None
+) -> str:
+    """A qué nodo manda el coordinador un mensaje escrito desde `screen`, y por qué,
+    sin correr el nodo. Sin modelo, clasifica el del perfil estructurado."""
+    decision = classify(message, screen, model=model)
+    understood = decision.kind or "no pudo clasificar"
+    return (
+        f"El coordinador lo manda a **{decision.node}** ({NODE_ROLES.get(decision.node, '—')})."
+        f"\n\nQué entendió: `{understood}` · {decision.reason}"
+    )
 
 
-def _run(question: str, history: tuple, intent: str | None, model) -> tuple[TurnResult, float]:
+def load_routing_set() -> list[dict]:
+    """El set fijo de mensajes del coordinador (eval/routing_messages.yaml)."""
+    if not ROUTING_SET.exists():
+        raise FileNotFoundError(
+            f"No está {ROUTING_SET}: el set de mensajes solo viene en la imagen de desarrollo."
+        )
+    return yaml.safe_load(ROUTING_SET.read_text(encoding="utf-8"))
+
+
+def _history(case: dict) -> list:
+    return [
+        HumanMessage(text) if who == "user" else AIMessage(text)
+        for who, text in case.get("history", [])
+    ]
+
+
+def check_routing(model: BaseChatModel | None = None) -> str:
+    """Corre el coordinador sobre el set fijo de mensajes y dice cuántos manda al nodo
+    esperado. Sin modelo, clasifica el del perfil estructurado (una llamada por
+    mensaje)."""
+    cases = load_routing_set()
+    start = time.perf_counter()
+    rows, hits = [], 0
+    for case in cases:
+        decision = classify(case["message"], case["screen"], _history(case), model)
+        hit = decision.node == case["expected"]
+        hits += hit
+        rows.append(
+            (
+                case["id"],
+                SCREEN_NAMES[case["screen"]],
+                case["message"],
+                case["expected"],
+                decision.node,
+                "✅" if hit else "❌",
+                decision.reason,
+            )
+        )
+    seconds = time.perf_counter() - start
+    header = ("id", "pantalla", "mensaje", "esperado", "eligió", "", "por qué")
+    return (
+        f"**Aciertos: {hits} de {len(cases)} ({hits / len(cases):.0%})** · "
+        f"{seconds:.1f} s en total\n\n{markdown_table(header, rows)}"
+    )
+
+
+def _run(
+    question: str, history: tuple, intent: str | None, model, screen: Screen | None = None
+) -> tuple[TurnResult, float]:
     start = time.perf_counter()
     try:
-        result = run_turn(question, intent=intent, history=history, model=model)
+        result = run_turn(question, intent=intent, screen=screen, history=history, model=model)
     except TurnError as failure:
         # El error del modelo, no el del turno: así la interfaz lo explica
         raise failure.__cause__ from None
@@ -95,10 +156,12 @@ def _side(title: str, result: TurnResult, seconds: float) -> str:
 def ab_test(
     node: Intent,
     question: str = "",
+    screen: Screen = "employee",
     history: ChatHistory = (),
     model: BaseChatModel | None = None,
 ) -> str:
-    """Prueba A/B: la misma pregunta por el coordinador (A) y directo a un nodo (B).
+    """Prueba A/B: la misma pregunta por el coordinador (A), escrita desde `screen`, y
+    directo a un nodo (B).
 
     Sin pregunta, repite el último mensaje del chat del taller con la conversación
     que había antes.
@@ -108,7 +171,7 @@ def ab_test(
         if last is None:
             raise ValueError("Escribí una pregunta o mandá un mensaje en el chat del taller.")
         question, history = history[last][1], history[:last]
-    a, a_seconds = _run(question, history, None, model)
+    a, a_seconds = _run(question, history, None, model, screen)
     b, b_seconds = _run(question, history, node, model)
 
     chosen = a.path[0] if a.path else "ninguno"
@@ -126,7 +189,7 @@ def ab_test(
     context = f"{len(history)} mensajes previos del chat" if history else "sin conversación previa"
     return "\n\n".join(
         [
-            f"Pregunta: «{question}» · {context}",
+            f"Pregunta: «{question}» · {context} · pantalla del {SCREEN_NAMES[screen]}",
             f"{same_node} {same_answer}",
             "---",
             _side("A · por el coordinador", a, a_seconds),

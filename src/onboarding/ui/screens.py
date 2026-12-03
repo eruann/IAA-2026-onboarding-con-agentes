@@ -291,7 +291,11 @@ async def manager_screen() -> None:
                 models,
                 model_select,
                 prefs["name"],
-                greeting=f"Hola {prefs['name']}, preguntame por tu equipo o por la empresa.",
+                screen="manager",
+                greeting=(
+                    f"Hola {prefs['name']}, preguntame por la empresa o quién sabe de qué, "
+                    "o pedime una misión para un puesto. Lo de tu equipo está en el panel."
+                ),
             )
         with ui.column().classes("w-1/2 gap-2"):
             ui.label("Misiones de tus ingresantes").classes("text-h6")
@@ -308,7 +312,7 @@ async def employee_screen() -> None:
     with ui.row().classes("w-full no-wrap items-start q-pa-md gap-6"):
         with ui.column().classes("w-1/2 gap-4"):
             ui.label("Chat").classes("text-h6")
-            chat(models, model_select, prefs["name"])
+            chat(models, model_select, prefs["name"], screen="employee")
         with ui.column().classes("w-1/2 gap-2"):
             ui.label(tone_text("board_title")).classes("text-h6")
             board_column = ui.column().classes("w-full gap-2")

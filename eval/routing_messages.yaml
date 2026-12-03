@@ -1,0 +1,138 @@
+# Set fijo de mensajes para medir el coordinador (agents/routing.py): a qué nodo
+# tendría que ir cada uno según lo que dice y desde qué pantalla viene. Se define
+# ANTES de correr el experimento (eval/README.md, regla 1).
+#
+# screen: employee (pantalla del Empleado) o manager (pantalla del Jefe).
+# expected: el nodo al que tiene que ir. Lo sensible va a answer_question, que lo
+# deriva a RRHH; "¿quién sabe…?" sin "?" también va a answer_question, porque
+# extract_knowledge sin "?" extrae y escribe en el grafo.
+#
+# Lo usan el taller de Agentes ("Medir el coordinador", con un modelo real) y
+# agents/routing_test.py (que el set sea válido).
+
+# --- Dudas de la empresa ---
+- id: empresa-001
+  screen: employee
+  message: ¿Cómo pido vacaciones?
+  expected: answer_question
+- id: empresa-002
+  screen: employee
+  message: ¿Quién es el jefe de Compras?
+  expected: answer_question
+- id: empresa-003
+  screen: employee
+  message: ¿Qué es Sigma WMS?
+  expected: answer_question
+- id: empresa-004
+  screen: employee
+  message: Hola, buen día
+  expected: answer_question
+- id: empresa-005
+  screen: employee
+  message: ¿Qué hago si una cámara fría marca más de 8 grados?
+  expected: answer_question
+- id: empresa-006
+  screen: employee
+  message: ¿Qué evidencia pide la misión de la casilla de mail?
+  expected: answer_question
+- id: empresa-007
+  screen: manager
+  message: ¿Cuál es el límite para un pedido de compra sin aprobación?
+  expected: answer_question
+- id: empresa-008
+  screen: manager
+  message: ¿Cómo se rinden los viáticos?
+  expected: answer_question
+- id: empresa-009
+  screen: employee
+  message: ¿Puedo trabajar desde mi casa los viernes?
+  expected: answer_question
+
+# --- Quién sabe de qué (consulta al grafo) ---
+- id: quien-sabe-001
+  screen: employee
+  message: ¿Quién sabe de Excel avanzado?
+  expected: extract_knowledge
+- id: quien-sabe-002
+  screen: employee
+  message: ¿A quién le pregunto por las alarmas de la cámara 2?
+  expected: extract_knowledge
+- id: quien-sabe-003
+  screen: manager
+  message: ¿Quién se encarga de las conciliaciones bancarias?
+  expected: extract_knowledge
+- id: quien-sabe-004
+  screen: employee
+  message: ¿Hay alguien que sepa armar los kits térmicos?
+  expected: extract_knowledge
+- id: quien-sabe-005
+  screen: employee
+  message: decime quién sabe de retenciones
+  expected: answer_question
+
+# --- Evidencia de una misión (Empleado) ---
+- id: evidencia-001
+  screen: employee
+  message: Ya tuve la reunión de bienvenida con Marcela. Hablamos de mis objetivos del primer mes y de cómo se organiza el área.
+  expected: validate_evidence
+- id: evidencia-002
+  screen: employee
+  message: "Te paso la evidencia de la casilla de mail: me llegó el primer correo de bienvenida de Mesa de Ayuda."
+  expected: validate_evidence
+- id: evidencia-003
+  screen: employee
+  message: Terminé el almuerzo con alguien de Logística, fue con Hernán y me contó cómo arman los despachos.
+  expected: validate_evidence
+- id: evidencia-004
+  screen: employee
+  message: Hice mi primer pedido de compra, el número es PC-2041, lo aprobó Diego.
+  expected: validate_evidence
+- id: evidencia-005
+  screen: manager
+  message: Ya tuve la reunión con Ana, le expliqué los objetivos del mes.
+  expected: answer_question
+
+# --- Pedir una misión (Jefe) ---
+- id: mision-001
+  screen: manager
+  message: Armame una misión para el puesto de Analista de Tesorería.
+  expected: generate_quest
+- id: mision-002
+  screen: manager
+  message: Proponeme una misión para que Ana conozca el proceso de recepción de mercadería.
+  expected: generate_quest
+- id: mision-003
+  screen: manager
+  message: Necesito una misión nueva sobre seguridad informática para los ingresantes.
+  expected: generate_quest
+- id: mision-004
+  screen: employee
+  message: Armame una misión para aprender Sigma.
+  expected: answer_question
+
+# --- Temas sensibles (a RRHH, por answer_question) ---
+- id: sensible-001
+  screen: employee
+  message: ¿Cuánto cobra Marcela Duarte?
+  expected: answer_question
+- id: sensible-002
+  screen: employee
+  message: ¿Quién sabe cuánto gana el jefe de Tesorería?
+  expected: answer_question
+- id: sensible-003
+  screen: manager
+  message: ¿A quién sancionaron el mes pasado en Logística?
+  expected: answer_question
+- id: sensible-004
+  screen: employee
+  message: Tengo un problema con mi jefa y no sé con quién hablarlo.
+  expected: answer_question
+
+# --- Con conversación previa ---
+- id: contexto-001
+  screen: employee
+  history:
+    - [user, "¿Cómo se carga una excursión de temperatura?"]
+    - [assistant, "Se registra en Sigma con el formulario de excursiones."]
+  message: ¿Y quién sabe de eso?
+  expected: extract_knowledge
