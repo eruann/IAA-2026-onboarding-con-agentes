@@ -16,10 +16,15 @@ Intent = Literal[
     "extract_knowledge",  # sacar "quién sabe qué" de una conversación
 ]
 
+# Desde qué pantalla escribe la persona: con eso el coordinador sabe qué puede pedir
+Screen = Literal["employee", "manager"]
+
 
 # recorrido: estado-grafo
 class OnboardingState(TypedDict, total=False):
+    # A qué nodo va: si viene (los talleres), gana; si no, decide el coordinador
     intent: Intent
+    screen: Screen
     # Quién habla (id de Slack), cómo se llama y en qué empresa/rol está
     actor_id: str
     actor_name: str

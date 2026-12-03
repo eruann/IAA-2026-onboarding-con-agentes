@@ -43,11 +43,14 @@ def chat(
     model_select,
     name: str,
     intent: str | None = None,
+    screen: str | None = None,
     on_turn: Callable[[list[str], str | None], None] | None = None,
     greeting: str | None = None,
     structured_select=None,
 ) -> list[tuple[str, str]]:
     """Chat con el agente. `intent`: a qué nodo va (None: decide el coordinador).
+    `screen`: desde qué pantalla se escribe (`employee` o `manager`), para que el
+    coordinador sepa qué se puede pedir; los talleres no la pasan.
     `on_turn(path, failed)` se llama después de cada mensaje, salga bien o falle
     (los talleres marcan el recorrido en el grafo). Devuelve la conversación (se va
     llenando), para las pruebas que la usan.
@@ -129,6 +132,7 @@ def chat(
                 lambda: run_turn(
                     text,
                     intent=intent,
+                    screen=screen,
                     actor_name=name,
                     history=list(history),
                     model=get_chat_model(provider=option.provider, model=option.model),

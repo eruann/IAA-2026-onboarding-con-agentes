@@ -37,6 +37,27 @@ def test_grafo_sin_intent_va_a_responder_pregunta(fake_llm: FakeListChatModel) -
     assert result["output"].startswith("No encontré «hola»")
 
 
+def test_sin_intent_decide_el_coordinador_con_la_pantalla(fake_llm, structured_llm) -> None:
+    structured = structured_llm({"kind": "new_quest", "reason": "pide una misión"})
+    graph = build_graph(fake_llm, structured)
+
+    result = graph.invoke({"input": "Armame una misión para Tesorería", "screen": "manager"})
+
+    # generate_quest conversa con el modelo principal (el fake)
+    assert result["output"] == "respuesta de prueba"
+
+
+@pytest.mark.usefixtures("no_knowledge")
+def test_el_intent_de_quien_llama_gana_sobre_el_coordinador(fake_llm, structured_llm) -> None:
+    # Los talleres eligen el nodo: el coordinador no clasifica
+    structured = structured_llm({"kind": "new_quest", "reason": "pide una misión"})
+    graph = build_graph(fake_llm, structured)
+
+    result = graph.invoke({"intent": "answer_question", "input": "Armame una misión"})
+
+    assert result["output"].startswith("No encontré «Armame una misión»")
+
+
 # extract_knowledge no va acá: necesita un modelo con salida estructurada, que el
 # fake no tiene. Lo prueba su propio test (agents/extract_knowledge/node_test.py).
 @pytest.mark.parametrize("intent", ["generate_quest", "answer_question", "validate_evidence"])

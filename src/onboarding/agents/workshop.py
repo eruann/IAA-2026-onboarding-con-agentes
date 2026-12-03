@@ -13,7 +13,14 @@ demás roles y cómo encajan con el coordinador.
 from pathlib import Path
 
 # 1. Pruebas ad hoc (andamiaje): checks.py de este agente
-from onboarding.agents.checks import ab_test, ask_node, check_nodes, route_message, show_prompt
+from onboarding.agents.checks import (
+    ab_test,
+    ask_node,
+    check_nodes,
+    check_routing,
+    route_message,
+    show_prompt,
+)
 
 # 2. Del agente (producto): node.py de este agente
 # (ninguna: el coordinador es route, en graph.py, y se prueba con el chat)
@@ -36,12 +43,24 @@ WORKSHOP = Workshop(
             "Corre cada nodo y revisa que devuelva lo que espera el coordinador. Usa el "
             "modelo fake (sin costo) salvo que prendas use_real_model.",
         ),
-        Tool(route_message, "¿A qué nodo iría?", "Escribí un mensaje: qué decide el coordinador."),
+        Tool(
+            route_message,
+            "¿A qué nodo iría?",
+            "Escribí un mensaje y elegí desde qué pantalla: a qué nodo lo manda el "
+            "coordinador y qué entendió. Clasifica con el modelo elegido.",
+        ),
+        Tool(
+            check_routing,
+            "Medir el coordinador",
+            "Corre el coordinador sobre el set fijo de mensajes (eval/routing_messages.yaml) "
+            "y dice cuántos manda al nodo esperado. Una llamada al modelo por mensaje.",
+        ),
         Tool(
             ab_test,
             "Coordinador contra nodo directo (A/B)",
-            "La misma pregunta por el coordinador y directo al nodo que elijas. Si dejás la "
-            "pregunta vacía, repite tu último mensaje del chat con la conversación de antes.",
+            "La misma pregunta por el coordinador (desde la pantalla que elijas) y directo al "
+            "nodo que elijas. Si dejás la pregunta vacía, repite tu último mensaje del chat "
+            "con la conversación de antes.",
         ),
         Tool(
             ask_node,

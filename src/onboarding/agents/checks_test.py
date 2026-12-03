@@ -6,6 +6,8 @@ from onboarding.agents.checks import (
     ab_test,
     ask_node,
     check_nodes,
+    check_routing,
+    load_routing_set,
     route_message,
     show_prompt,
 )
@@ -43,8 +45,36 @@ def test_marca_lo_que_un_nodo_devuelve_mal() -> None:
     ]
 
 
-def test_dice_a_que_nodo_iria_un_mensaje() -> None:
-    assert "**answer_question**" in route_message("¿Quién es el jefe de Compras?")
+def test_dice_a_que_nodo_iria_un_mensaje_y_por_que(structured_llm) -> None:
+    model = structured_llm({"kind": "who_knows", "reason": "pide a quién recurrir."})
+
+    report = route_message("¿Quién sabe de Excel?", "employee", model)
+
+    assert "**extract_knowledge** (Grafo cultural y datos)" in report
+    assert "Qué entendió: `who_knows` · pide a quién recurrir." in report
+
+
+def test_si_no_puede_clasificar_lo_dice(fake_llm: FakeListChatModel) -> None:
+    report = route_message("¿Quién es el jefe de Compras?", model=fake_llm)
+
+    assert "**answer_question**" in report
+    assert "no pudo clasificar" in report
+
+
+def test_mide_el_coordinador_contra_el_set_de_mensajes(structured_llm) -> None:
+    # Un modelo que siempre dice "duda de la empresa": acierta los que van a answer_question
+    cases = load_routing_set()
+    expected_hits = sum(case["expected"] == "answer_question" for case in cases)
+    model = structured_llm({"kind": "company_question", "reason": "es una duda"})
+
+    report = check_routing(model)
+
+    hits = f"{expected_hits} de {len(cases)} ({expected_hits / len(cases):.0%})"
+    assert report.startswith(f"**Aciertos: {hits}**")
+    assert (
+        "| mision-001 | Jefe | Armame una misión para el puesto de Analista de Tesorería." in report
+    )
+    assert "| generate_quest | answer_question | ❌ |" in report
 
 
 @pytest.mark.usefixtures("no_knowledge")
@@ -63,6 +93,7 @@ def test_ab_sin_pregunta_repite_el_ultimo_mensaje_del_chat(fake_llm: FakeListCha
     report = ab_test("answer_question", history=history, model=fake_llm)
 
     assert report.startswith("Pregunta: «¿Y su jefa?» · 2 mensajes previos del chat")
+    assert "· pantalla del Empleado" in report
     with pytest.raises(ValueError, match="mandá un mensaje en el chat"):
         ab_test("answer_question")
 
