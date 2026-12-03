@@ -27,11 +27,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from onboarding.agents.common import Models, Node, NodeSpec
-from onboarding.agents.extract_knowledge.identity import (
-    PersonMatch,
-    invoke_structured,
-    resolve_person,
-)
+from onboarding.agents.extract_knowledge.identity import PersonMatch, resolve_person
 from onboarding.agents.state import OnboardingState
 from onboarding.knowledge import (
     Criticality,
@@ -48,7 +44,7 @@ from onboarding.knowledge import (
     save_triples,
     what_is_known_about,
 )
-from onboarding.llm import get_structured_model, load_prompt
+from onboarding.llm import get_structured_model, invoke_structured, load_prompt
 from onboarding.paths import CORPUS_DIR
 
 PROMPT = Path(__file__).with_name("prompt.md")  # el del agente

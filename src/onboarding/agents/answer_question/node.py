@@ -30,7 +30,7 @@ from onboarding.knowledge import (
     retrieve,
     who_knows_about,
 )
-from onboarding.llm import load_prompt
+from onboarding.llm import invoke_structured, load_prompt
 
 PROMPT = Path(__file__).with_name("prompt.md")
 
@@ -80,11 +80,11 @@ def _messages(state: OnboardingState, context: str) -> list[BaseMessage]:
 
 def _ask(model: BaseChatModel, state: OnboardingState, chunks: list[RetrievedChunk]) -> dict:
     try:
-        answerer = model.with_structured_output(_SCHEMA, method="json_schema")
+        # Con lugar para razonar: si la respuesta no entra en el tope, reintenta
+        output = invoke_structured(model, _SCHEMA, _messages(state, _context(chunks)))
     except NotImplementedError:
         # El modelo no sabe devolver datos con forma fija (el fake): sin respaldo
         return {}
-    output = answerer.invoke(_messages(state, _context(chunks)))
     return output if isinstance(output, dict) else {}
 
 

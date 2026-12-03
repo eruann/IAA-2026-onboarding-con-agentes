@@ -7,15 +7,8 @@ lo llama), no qué tan bien juzga el modelo.
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
 
-from onboarding.agents.extract_knowledge.identity import (
-    OUTPUT_TOKENS,
-    PersonMatch,
-    invoke_structured,
-    resolve_person,
-    with_output_room,
-)
+from onboarding.agents.extract_knowledge.identity import PersonMatch, resolve_person
 from onboarding.knowledge import KnowledgeTriple, save_triples
 
 
@@ -232,62 +225,3 @@ def test_el_modelo_ve_la_frase_y_el_puesto_del_candidato(structured_llm) -> None
     assert f"Frase: {FRASE}" in mention
     assert "Puesto: comprador" in mention
     assert "- Diego Fernández · Jefe de Compras · Farmalog Sur (organigrama)" in mention
-
-
-class _Modelo(BaseModel):
-    max_tokens: int | None = None
-
-
-def test_con_tope_chico_le_da_lugar_para_razonar() -> None:
-    modelo = _Modelo(max_tokens=1024)
-
-    assert with_output_room(modelo).max_tokens == OUTPUT_TOKENS
-    assert modelo.max_tokens == 1024  # el de los demás no cambia
-
-
-def test_con_tope_grande_o_sin_tope_queda_como_esta() -> None:
-    assert with_output_room(_Modelo(max_tokens=16000)).max_tokens == 16000
-    assert with_output_room(_Modelo()).max_tokens is None
-
-
-class LengthFinishReasonError(Exception):
-    """Con el mismo nombre que el de OpenAI: el reintento lo reconoce por el nombre."""
-
-
-class _ModeloQueSeCorta(BaseModel):
-    """Falla por largo con tope chico; con lugar, responde. Anota cada tope que usó."""
-
-    max_tokens: int = 1024
-    error: type[Exception] = LengthFinishReasonError
-    topes: list[int] = []
-
-    def with_structured_output(self, schema: dict, method: str) -> "_ModeloQueSeCorta":
-        return self
-
-    def invoke(self, messages: list) -> dict:
-        self.topes.append(self.max_tokens)
-        if self.max_tokens < OUTPUT_TOKENS:
-            raise self.error("no entró")
-        return {"ok": True}
-
-
-def test_si_no_entra_reintenta_una_vez_con_mas_lugar() -> None:
-    modelo = _ModeloQueSeCorta()
-
-    assert invoke_structured(modelo, {}, []) == {"ok": True}
-    assert modelo.topes == [1024, OUTPUT_TOKENS]
-
-
-def test_si_entra_no_reintenta() -> None:
-    modelo = _ModeloQueSeCorta(max_tokens=OUTPUT_TOKENS)
-
-    assert invoke_structured(modelo, {}, []) == {"ok": True}
-    assert modelo.topes == [OUTPUT_TOKENS]
-
-
-def test_otro_error_no_se_reintenta() -> None:
-    modelo = _ModeloQueSeCorta(error=ValueError)
-
-    with pytest.raises(ValueError):
-        invoke_structured(modelo, {}, [])
-    assert modelo.topes == [1024]

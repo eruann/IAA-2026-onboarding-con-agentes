@@ -44,7 +44,8 @@
       "modelo": {
         "via": [
           "answer_question",
-          "_ask"
+          "_ask",
+          "invoke_structured"
         ]
       }
     },
