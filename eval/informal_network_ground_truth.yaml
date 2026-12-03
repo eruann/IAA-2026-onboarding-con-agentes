@@ -1,23 +1,1143 @@
-# Grafo esperado de la empresa ficticia, hecho a mano.
-# Es contra esto que se mide la cobertura de lo que el agente logra extraer.
+# Grafo esperado de la red informal: lo que el agente extract_knowledge tendría que
+# terminar guardando después de leer, en orden, las conversaciones de
+# eval/informal_network_conversations.yaml. Contra esto se mide la cobertura
+# (checks.py del taller de Grafo: run_ground_truth, "Medir la cobertura").
 #
-# TODO(grafo): completar junto con el corpus y las conversaciones de prueba.
+# SIN REVISAR. Lo escribió openai/gpt-6.2-sol (2026-11-28) junto con las
+# conversaciones, para que lo esperado no lo escriba la familia de modelos que se
+# mide: primero c01 a c20 y después cuatro tandas de 20 (c21 a c100), cada una con la
+# red anterior a la vista para sumar relaciones nuevas y repetir algunas. Se validó
+# solo: cada frase está letra por letra en su conversación y trae alguna keyword de
+# su tema. Una persona lo tiene que revisar antes de medir (eval/README.md, regla 1).
+# El 2026-12-01 las conversaciones pasaron de charlas de Slack a relatos de Ana Ruiz
+# en primera persona (las reescribió el mismo modelo): los datos son los mismos, y
+# cambiaron solo las frases de said_in y must_not, para que sigan letra por letra.
 #
-# relation: knows_about | introduced | belongs_to | owns_process
+# nodes     personas y temas. `key` de una persona: nombre y apellido en minúsculas,
+#           sin tildes, con guiones (el id que le da el grafo). La gente de afuera
+#           lleva `organization`. Cada tema lleva `keywords`: alguna tiene que
+#           aparecer, como palabra entera (se acepta el plural), en el nombre que el
+#           agente le dé al objeto, sin tildes ni mayúsculas.
+# edges     relation: knows_about | introduced | belongs_to | owns_process |
+#           works_with, o una lista de alternativas válidas. introduced: `source`
+#           presentó a `target`; works_with vale en los dos sentidos.
+#           criticality: high | medium | low (null en belongs_to). exclusive: la frase
+#           dice que es el único. said_in: conversación → frase que lo dice (más de
+#           una: se dice otra vez, con otras palabras).
+#           tags: marcas para ver aparte cuántas encuentra el agente (la tabla "por
+#           marca" de la cobertura). Van en el grafo esperado igual que las demás:
+#             beyond_role     el tema es del área de la persona, cerca de lo que se
+#                             deduce del puesto, pero es saber práctico que no está
+#                             escrito (el prompt pide guardarlo).
+#             org_chart_link  las dos personas ya están vinculadas en el organigrama
+#                             (una le reporta a la otra), pero trabajan juntas en
+#                             algo que el organigrama no dice.
+# must_not  lo que aparece en las conversaciones y no tiene que entrar al grafo.
 
 # recorrido: grafo-esperado
 nodes:
-  - {key: pablo-sosa, type: person, name: Pablo Sosa}
   - {key: marcela-duarte, type: person, name: Marcela Duarte}
-  - {key: logistica, type: area, name: Logística}
-  - {key: compras, type: process, name: Pedido de compra}
+  - {key: lucia-paredes, type: person, name: Lucía Paredes}
   - {key: daniela-foglia, type: person, name: Daniela Foglia}
-  - {key: camaras-frias-sarandi, type: area, name: Cámaras frías de Sarandí}
+  - {key: sergio-arriaga, type: person, name: Sergio Arriaga}
+  - {key: rocio-miranda, type: person, name: Rocío Miranda}
+  - {key: silvina-ortega, type: person, name: Silvina Ortega}
+  - {key: federico-medina, type: person, name: Federico Medina}
+  - {key: valeria-acosta, type: person, name: Valeria Acosta}
+  - {key: carla-bianchi, type: person, name: Carla Bianchi}
+  - {key: gaston-ruiz, type: person, name: Gastón Ruiz}
+  - {key: hernan-ledesma, type: person, name: Hernán Ledesma}
+  - {key: romina-castro, type: person, name: Romina Castro}
+  - {key: pablo-sosa, type: person, name: Pablo Sosa}
+  - {key: mariana-costas, type: person, name: Mariana Costas}
+  - {key: tomas-gimenez, type: person, name: Tomás Giménez}
+  - {key: natalia-herrera, type: person, name: Natalia Herrera}
+  - {key: nahuel-ferreyra, type: person, name: Nahuel Ferreyra}
+  - {key: lorena-quiroga, type: person, name: Lorena Quiroga}
+  - {key: elena-funes, type: person, name: Elena Funes, organization: Banco Estuario}
+  - {key: belen-vallejos, type: person, name: Belén Vallejos, organization: Cajas Orilla}
+  - {key: alejandro-benitez, type: person, name: Alejandro Benítez}
+  - {key: martin-beltran, type: person, name: Martín Beltrán}
+  - {key: veronica-salgado, type: person, name: Verónica Salgado}
+  - {key: pablo-dominguez, type: person, name: Pablo Domínguez}
+  - {key: ignacio-pereyra, type: person, name: Ignacio Pereyra}
+  - {key: martin-ibarra, type: person, name: Martín Ibarra}
+  - {key: amalia-rios, type: person, name: Amalia Ríos, organization: Archivo Marea}
+  - {key: mauro-tejada, type: person, name: Mauro Tejada, organization: Calibraciones Junco}
+  - {key: ana-ruiz, type: person, name: Ana Ruiz}
+  - {key: diego-fernandez, type: person, name: Diego Fernández}
+  - {key: violeta-pastor, type: person, name: Violeta Pastor, organization: Señales Veta}
+  - {key: ariel-manso, type: person, name: Ariel Manso, organization: Banco Tamarindo}
+  - {key: ines-lujan, type: person, name: Inés Luján, organization: Fletes Cardal}
+  - {key: dario-leiva, type: person, name: Darío Leiva, organization: Custodia Ceibo}
+  - {key: alma-correa, type: person, name: Alma Correa, organization: Banco Talar}
+  - {key: malena-arce, type: person, name: Malena Arce, organization: Precintos Litoral}
+
+  - {key: banco-estuario, type: organization, name: Banco Estuario, keywords: [banco estuario]}
+  - {key: cajas-orilla, type: organization, name: Cajas Orilla, keywords: [cajas orilla]}
+  - {key: eco-sala-chica, type: topic, name: Cómo sacar el eco de la sala chica en una llamada, keywords: [eco]}
+  - {key: condensacion-burlete-c2, type: topic, name: Condensación en el burlete de C2 como aviso temprano de un problema de frío, keywords: [burlete, condensacion]}
+  - {key: fila-refrigerados-turnos, type: topic, name: Orden de la fila de camiones refrigerados cuando se pisan turnos, keywords: [fila]}
+  - {key: firmas-bajas-visibles, type: topic, name: Firmas dadas de baja que siguen visibles y traban un pago, keywords: [firmas]}
+  - {key: comisiones-descubierto-duplicadas, type: topic, name: Comisiones de descubierto duplicadas con dos nombres en el extracto, keywords: [descubierto, comision]}
+  - {key: ruido-paneles-sala, type: topic, name: Ruido de arrastre de los paneles de la sala de capacitación, keywords: [ruido de arrastre, paneles]}
+  - {key: relevo-chofer-refrigerados, type: topic, name: Relevo de chofer con carga refrigerada sin perder constancia de custodia, keywords: [relevo de chofer, custodia]}
+  - {key: referencia-separadores-validados, type: topic, name: Confirmación de equivalencia cuando cambia la referencia comercial de un separador validado, keywords: [referencia comercial, separador]}
+  - {key: fichas-separadores-discontinuados, type: topic, name: Fichas de separadores discontinuados para verificar la configuración validada, keywords: [fichas, separadores]}
+  - {key: reposicion-cafe, type: process, name: Reposición de café de la oficina, keywords: [cafe]}
+  - {key: carteles-bordes-cortados, type: topic, name: Cómo evitar que salgan cortados los bordes de los carteles de sala, keywords: [carteles]}
+  - {key: homonimos-listas-visita, type: topic, name: Cómo distinguir homónimos en las listas de visita de auditoría, keywords: [listas de visita, homonimos]}
+  - {key: prefijos-actas-trazabilidad, type: topic, name: Prefijos agregados por el cliente en los seriales de las actas de trazabilidad, keywords: [prefijos]}
+  - {key: reserva-salas-compartidas, type: process, name: Reserva de salas compartidas, keywords: [reserva de salas]}
+  - {key: retenciones-provinciales-duplicadas, type: topic, name: Retenciones provinciales duplicadas tras un cambio de jurisdicción, keywords: [retenciones]}
+  - {key: salto-hora-constancias-termicas, type: topic, name: Saltos de hora por cambio de huso en constancias térmicas en papel, keywords: [salto de hora, saltos de hora, huso]}
+  - {key: geles-rotulado-cruzado, type: topic, name: Detección de partidas de geles con el rótulo equivocado, keywords: [geles, rotulo]}
+  - {key: anexos-estabilidad-razon-social, type: topic, name: Recuperación de anexos de estabilidad firmados tras un cambio de razón social, keywords: [anexos, estabilidad]}
+  - {key: archivo-marea, type: organization, name: Archivo Marea, keywords: [archivo marea]}
+  - {key: calibraciones-junco, type: organization, name: Calibraciones Junco, keywords: [calibraciones junco]}
+  - {key: intereses-cuentas-cerradas, type: topic, name: Constancia de intereses de una cuenta bancaria cerrada, keywords: [intereses]}
+  - {key: actas-inmovilizacion-numeracion-vieja, type: topic, name: Vínculo entre actas de inmovilización con numeración vieja y lotes, keywords: [inmovilizacion]}
+  - {key: poderes-tomos-recatalogados, type: topic, name: Búsqueda de poderes en tomos que cambiaron de número, keywords: [poderes, tomos]}
+  - {key: drenaje-playon-descargas, type: topic, name: Detección de desborde del drenaje antes de una descarga, keywords: [drenaje, desborde]}
+  - {key: actas-auditorias-mismo-numero, type: topic, name: Distinción de actas de auditorías internas con el mismo número, keywords: [actas]}
+  - {key: abono-rescate-parcial-sin-hora, type: topic, name: Confirmación de abono de un rescate parcial cuando falta la hora, keywords: [rescate]}
+  - {key: llaves-paragueros-oficina, type: topic, name: Guarda y préstamo de llaves de los paragüeros de oficina, keywords: [paragueros]}
+  - {key: planos-sellados-domicilio-anterior, type: topic, name: Localización de planos sellados archivados bajo el domicilio anterior, keywords: [planos]}
+  - {key: constancia-radicacion-copia-aceptada, type: topic, name: Copia aceptada de la constancia de radicación del expediente de habilitación, keywords: [radicacion]}
+  - {key: certificados-calibracion-rectificados, type: topic, name: Distinción entre certificados de calibración originales y rectificados de la misma fecha, keywords: [calibracion, rectificado]}
+  - {key: casilleros-visitas-numeracion-doble, type: topic, name: Correspondencia entre números viejos y nuevos de casilleros de visitas, keywords: [casilleros]}
+  - {key: devolucion-paraguas-olvidados, type: topic, name: Devolución de paraguas olvidados en la oficina, keywords: [paraguas]}
+  - {key: saldos-feriado-puente-duplicados, type: topic, name: Detección de saldos duplicados por feriado puente en la previsión de caja, keywords: [feriado puente]}
+  - {key: pallet-etiqueta-floja-identidad, type: topic, name: Confirmación de identidad de pallets entrantes con la etiqueta exterior floja, keywords: [pallet, etiqueta]}
+  - {key: constancia-moratoria-abierta, type: topic, name: Constancia de cancelación cuando la moratoria sigue figurando abierta, keywords: [moratoria]}
+  - {key: vibracion-ventilador-f1, type: topic, name: Detección por vibración de un problema en el ventilador de F1, keywords: [vibracion, ventilador]}
+  - {key: aislante-despegado-caja-isotermica, type: topic, name: Detección de aislante despegado dentro de una caja isotérmica, keywords: [aislante]}
+  - {key: partes-turno-dos-numeros, type: topic, name: Cruce de partes de turno con dos números para la misma tarea, keywords: [partes de turno]}
+  - {key: senales-veta, type: organization, name: Señales Veta, keywords: [senales veta]}
+  - {key: banco-tamarindo, type: organization, name: Banco Tamarindo, keywords: [banco tamarindo]}
+  - {key: talones-entrega-folio-repetido, type: topic, name: Identificación de talones de entrega de carga con el mismo folio, keywords: [talones, folio repetido]}
+  - {key: garantia-niveladoras-chapa-borrada, type: topic, name: Localización de garantías de niveladoras con la chapa de serie borrada, keywords: [niveladoras, garantia]}
+  - {key: placas-puerta-regrabables, type: topic, name: Identificación de placas de puerta que se pueden volver a grabar, keywords: [placas de puerta, volver a grabar]}
+  - {key: fleje-marca-embalaje, type: topic, name: Detección de daño oculto al embalaje por un fleje, keywords: [fleje, embalaje]}
+  - {key: acuerdos-bonificacion-volumen-flete, type: topic, name: Localización de los acuerdos firmados de bonificación por volumen de flete, keywords: [bonificacion, volumen de flete]}
+  - {key: comprobante-transferencia-devuelta-sin-referencia, type: topic, name: Recuperación del comprobante de una transferencia devuelta sin referencia, keywords: [transferencia devuelta]}
+  - {key: prestamo-adaptadores-salas, type: topic, name: Préstamo de adaptadores para las salas de reunión, keywords: [prestamo de adaptadores]}
+  - {key: recargo-espera-flete-duplicado, type: topic, name: Dato necesario para reclamar un recargo por espera duplicado en una factura de flete, keywords: [recargo por espera]}
+  - {key: manchas-marcador-pizarra-cuadriculada, type: topic, name: Limpieza de manchas de marcador sin borrar la cuadrícula de las pizarras, keywords: [manchas de marcador, pizarras]}
+  - {key: bandeja-retornable-deformacion-tapa, type: topic, name: Detección de bandejas retornables deformadas por el calce de la tapa, keywords: [bandeja retornable, calce de la tapa]}
+  - {key: pulsador-luz-fondo-sala-grande, type: topic, name: Identificación del pulsador mal rotulado que enciende la luz del fondo de la sala grande, keywords: [pulsador, luz del fondo]}
+  - {key: actas-inspeccion-copias-provisorias, type: topic, name: Distinción por la rúbrica de copias provisorias de actas de inspección, keywords: [rubrica, copias provisorias, actas de inspeccion]}
+  - {key: recibo-cobranza-duplicado-sin-margen, type: topic, name: Reconstrucción del número de recibo de una cobranza cuando al duplicado le falta el margen, keywords: [talonarios viejos, numero de recibo]}
+  - {key: mantas-muestra-pespunte, type: topic, name: Identificación de mantas térmicas de muestra sin código por el pespunte, keywords: [pespunte, mantas termicas]}
+  - {key: tarjetas-atriles-trabadas, type: topic, name: Extracción de tarjetas trabadas en los atriles de capacitación, keywords: [atriles, tarjetas trabadas]}
+  - {key: reposicion-sobres-correspondencia, type: topic, name: Reposición de sobres para correspondencia interna, keywords: [sobres, correspondencia interna]}
+  - {key: devolucion-tazas-sala-grande, type: topic, name: Recolección y devolución de tazas prestadas de la sala grande, keywords: [tazas prestadas]}
+  - {key: pestillo-carros-recepcion, type: topic, name: Detección de pestillos gastados en carros de recepción de refrigerados, keywords: [pestillo]}
+  - {key: escarcha-guia-c4, type: topic, name: Escarcha en la guía inferior de C4 como señal de que la puerta no asienta, keywords: [escarcha, guia inferior]}
+  - {key: fletes-cardal, type: organization, name: Fletes Cardal, keywords: [fletes cardal]}
+  - {key: constancias-entrega-razon-social-receptor, type: topic, name: Recuperación de constancias de entrega archivadas bajo otra razón social del receptor, keywords: [constancias de entrega]}
+  - {key: laminas-separadoras-muestras-canto, type: topic, name: Distinción por el canto de dos láminas separadoras de muestra de distinto espesor, keywords: [laminas separadoras, canto]}
+  - {key: reposicion-fundas-credenciales, type: topic, name: Reposición de fundas de credenciales para visitas de oficina, keywords: [fundas de credenciales]}
+  - {key: cobro-transferencia-dos-creditos, type: topic, name: Identificación de un cobro que en el extracto aparece dividido en dos créditos, keywords: [dos creditos]}
+  - {key: cajon-archivador-guia-torcida, type: topic, name: Apertura del cajón del archivador de la sala chica cuando se tuerce la guía, keywords: [archivador]}
+  - {key: custodia-ceibo, type: organization, name: Custodia Ceibo, keywords: [custodia ceibo]}
+  - {key: certificados-destruccion-misma-caratula, type: topic, name: Identificación de certificados de destrucción con la misma carátula de retiro, keywords: [certificados de destruccion]}
+  - {key: seriales-ceros-planilla-devoluciones, type: topic, name: Recuperación de ceros iniciales en seriales de una planilla de devoluciones, keywords: [ceros iniciales, planilla de devoluciones]}
+  - {key: caminata-anual-inscripciones, type: topic, name: Inscripciones para la caminata anual de la empresa, keywords: [caminata anual]}
+  - {key: precinto-brillo-reflejo-grieta, type: topic, name: Distinción entre un reflejo y una grieta en precintos brillantes antes de descargar, keywords: [precintos brillantes]}
+  - {key: porton-guardia-remitos-numeracion-nueva, type: topic, name: Identificación del portón de guardia de un hospital cuando el remito trae la numeración nueva, keywords: [porton de guardia]}
+  - {key: acuse-retiro-archivo-mes-cierre, type: topic, name: Ubicación del acuse de un retiro de mercado archivado por mes de cierre, keywords: [acuse, mes de cierre]}
+  - {key: percepciones-padron-retroactivo, type: topic, name: Distinción de percepciones provinciales liquidadas con una versión retroactiva del padrón, keywords: [percepciones provinciales, padron]}
+  - {key: talles-chalecos-visita-marca-vieja, type: topic, name: Equivalencia de talles de chalecos de visita entre la marca vieja y la nueva, keywords: [chalecos de visita]}
+  - {key: lote-pagos-rechazo-resumen-vacio, type: topic, name: Recuperación del motivo de rechazo de un lote de pagos con resumen vacío, keywords: [lote de pagos, resumen vacio]}
+  - {key: rampa-refrigerados-plancha-desnivelada, type: topic, name: Detección de una plancha de rampa desnivelada antes de descargar refrigerados, keywords: [plancha de la rampa, desnivelada]}
+  - {key: perforadora-papel-entre-punzones, type: topic, name: Cómo sacar papel atrapado entre los punzones de la perforadora, keywords: [perforadora, punzones]}
+  - {key: reposicion-panos-cocina-oficina, type: topic, name: Reposición de paños de la cocina de oficina, keywords: [panos, cocina de oficina]}
+  - {key: banco-talar, type: organization, name: Banco Talar, keywords: [banco talar]}
+  - {key: endoso-echeq-constancia-no-emitida, type: topic, name: Recuperación de la constancia de un endoso de eCheq registrado sin comprobante, keywords: [endoso, echeq]}
+  - {key: anticipo-ganancias-ejercicio-anterior, type: topic, name: Detección de anticipos de Ganancias imputados al ejercicio anterior tras el cierre, keywords: [anticipo de ganancias, ejercicio anterior]}
+  - {key: retenciones-cobro-certificado-global, type: topic, name: Identificación de facturas cubiertas por un certificado global de retenciones sin desglose, keywords: [certificado global, retenciones]}
+  - {key: bisagra-vencida-caja-isotermica, type: topic, name: Distinción entre una bisagra vencida y una tapa mal encastrada en una caja isotérmica, keywords: [bisagra vencida, tapa mal encastrada]}
+  - {key: precintos-litoral, type: organization, name: Precintos Litoral, keywords: [precintos litoral]}
+  - {key: precintos-correspondencia-doble-numeracion, type: topic, name: Correspondencia entre los dos formatos de numeración de una partida de precintos, keywords: [partida de precintos, formatos de numeracion]}
+  - {key: riego-plantas-recepcion-oficinas, type: topic, name: Riego de las plantas de la recepción de oficinas, keywords: [riego, plantas de la recepcion]}
+  - {key: intimacion-sanitaria-foja-notificacion, type: topic, name: Recuperación de la foja de notificación original de una intimación sanitaria, keywords: [intimacion sanitaria, foja]}
+  - {key: abrochadora-grampa-atravesada, type: topic, name: Cómo sacar una grampa atravesada de la abrochadora grande, keywords: [grampa atravesada, abrochadora]}
+  - {key: caucion-intereses-mezclados-capital, type: topic, name: Distinción de los intereses de caución cuando el extracto los mezcla con el capital, keywords: [intereses de caucion]}
+  - {key: multipack-guion-codigo-imprenta, type: topic, name: Distinción por el guion entre seriales de multipack y códigos de imprenta de Nortelab, keywords: [guion, codigos de imprenta, multipack]}
+  - {key: fresnos-rampas-altura-obrador, type: topic, name: Rampas de Los Fresnos que admiten camiones refrigerados mientras está el obrador, keywords: [rampas de los fresnos, obrador]}
+  - {key: comodato-balanzas-operador-anterior, type: topic, name: Ubicación del acta de comodato de las balanzas del operador anterior, keywords: [acta de comodato, balanzas]}
+  - {key: actas-directorio-fecha-transcripcion, type: topic, name: Búsqueda de actas de Directorio archivadas por fecha de transcripción, keywords: [actas de directorio, fecha de transcripcion]}
+  - {key: biombos-trabas-patas-plegables, type: topic, name: Correspondencia entre trabas y patas plegables de los biombos de inducción, keywords: [biombos, patas plegables]}
 
 edges:
-  - {source: pablo-sosa, relation: knows_about, target: logistica}
-  - {source: pablo-sosa, relation: belongs_to, target: logistica}
-  - {source: marcela-duarte, relation: owns_process, target: compras}
-  # Lo que no está en ningún documento: qué alarma da falsos positivos, qué
-  # estante de la cámara 3 corre más frío, cuánto tarda cada equipo en recuperar.
-  - {source: daniela-foglia, relation: knows_about, target: camaras-frias-sarandi}
+  - source: marcela-duarte
+    relation: introduced
+    target: lucia-paredes
+    criticality: low
+    said_in:
+      c01: "Marcela Duarte me presentó a Lucía Paredes en la recorrida de ingreso."
+  - source: lucia-paredes
+    relation: knows_about
+    target: eco-sala-chica
+    criticality: low
+    tags: [beyond_role]
+    said_in:
+      c02: "Lucía Paredes sabe cómo sacar el eco de la sala chica cuando hay gente conectada de afuera"
+      c20: "si vuelve el eco en la sala chica, le pregunte a Lucía Paredes cómo lo saca"
+      c21: "Por el eco en la llamada de la sala chica, Valeria me recomendó pedirle una mano a Lucía Paredes, que la otra vez lo resolvió y dejó el audio de diez."
+      c51: "si hacíamos la llamada desde la chica, Lucía Paredes sabía cómo cortar el eco que te devuelve cada palabra."
+      c61: "Sergio también me dijo que, si vuelve a rebotar la voz en la llamada desde la sala chica, le escriba a Lucía Paredes, que le saca el eco al toque."
+  - source: daniela-foglia
+    relation: knows_about
+    target: condensacion-burlete-c2
+    criticality: high
+    exclusive: true
+    tags: [beyond_role]
+    said_in:
+      c03: "Daniela Foglia es la única que sabe distinguir la condensación del burlete de C2 que avisa de un problema de frío antes de la alarma"
+      c16: "consultara a Foglia si aparecía condensación en el burlete de C2 y yo no sabía si el frío estaba empezando a fallar"
+      c31: "Marcela me recomendó mostrarle las gotitas del burlete de C2 a Daniela Foglia, que las sabe interpretar como aviso de que el frío empieza a fallar."
+      c62: "Sergio me dijo que solo Daniela Foglia sabe cuándo las gotas del burlete de C2 anuncian un problema de frío."
+  - source: sergio-arriaga
+    relation: knows_about
+    target: fila-refrigerados-turnos
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c04: "Arriaga sabe cómo ordenar la fila de camiones refrigerados cuando se pisan dos turnos de descarga y corremos riesgo de dejar mercadería esperando afuera de cámara"
+      c17: "recurrió a Sergio Arriaga para reordenar la fila de refrigerados cuando se enciman las descargas, sin dejar producto afuera de cámara"
+      c40: "si se vuelve a juntar la fila de refrigerados de los dos turnos, Sergio Arriaga sabe a cuál hacer pasar primero."
+      c41: "Pablo Sosa me dijo que, si se pisan dos turnos, busque a Sergio Arriaga para ordenar la fila de refrigerados, porque ayer acomodó el mismo lío."
+      c81: "Pablo Sosa me recomendó dejarle la fila de los refrigerados a Sergio Arriaga, que cuando se superponen dos turnos sabe cuál tiene que entrar primero sin hacer esperar de más al otro."
+  - source: daniela-foglia
+    relation: works_with
+    target: rocio-miranda
+    criticality: medium
+    said_in:
+      c04: "Daniela Foglia trabaja con Rocío Miranda para encontrar ventanas de mantenimiento no urgente sin tener que reprogramar turnos"
+  - source: silvina-ortega
+    relation: introduced
+    target: elena-funes
+    criticality: low
+    said_in:
+      c05: "Silvina Ortega me presentó a Elena Funes de Banco Estuario en la pausa del taller."
+  - source: elena-funes
+    relation: belongs_to
+    target: banco-estuario
+    criticality: null
+    said_in:
+      c05: "Silvina Ortega me presentó a Elena Funes de Banco Estuario en la pausa del taller."
+  - source: elena-funes
+    relation: knows_about
+    target: firmas-bajas-visibles
+    criticality: high
+    said_in:
+      c06: "Elena Funes sabe cómo destrabar un pago cuando siguen figurando firmas que el banco ya dio de baja"
+      c20: "si un pago queda clavado porque todavía aparecen firmas dadas de baja, el contacto es Elena Funes"
+      c36: "si las firmas viejas siguen apareciendo después de la baja y el pago no sale, Elena Funes sabe cómo destrabarlo."
+  - source: federico-medina
+    relation: knows_about
+    target: comisiones-descubierto-duplicadas
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c06: "Federico sabe detectar cuándo el banco cobró dos veces la misma comisión de descubierto pero la mostró con dos nombres distintos en el extracto"
+      c92: "También le dijo que, si los dos cargos de descubierto figuraban con nombres distintos, se los pasara a Medina, que detecta cuándo son la misma comisión cobrada dos veces."
+  - source: valeria-acosta
+    relation: works_with
+    target: carla-bianchi
+    criticality: medium
+    said_in:
+      c07: "Valeria Acosta trabaja con Carla Bianchi para emparejar nombres comerciales en el recuento mensual de clientes y no contar dos veces al mismo"
+  - source: gaston-ruiz
+    relation: knows_about
+    target: ruido-paneles-sala
+    criticality: low
+    said_in:
+      c08: "para sacar el ruido de arrastre de los paneles de la sala de capacitación, le preguntara a Gastón Ruiz"
+      c44: "Gastón Ruiz sabe cómo sacar el traqueteo que hacen los paneles de la sala de capacitación cuando los corrés."
+  - source: carla-bianchi
+    relation: introduced
+    target: hernan-ledesma
+    criticality: low
+    said_in:
+      c09: "Carla Bianchi me presentó a Hernán Ledesma durante la recorrida por el playón."
+  - source: hernan-ledesma
+    relation: knows_about
+    target: relevo-chofer-refrigerados
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c09: "Hernán Ledesma sabe cómo reconstruir la constancia de custodia de una carga refrigerada si hubo un relevo de chofer a mitad de viaje y quedaron dos constancias parciales"
+      c38: "Valeria me recomendó llamar a Hernán Ledesma, que sabe cómo dejar asentada la custodia cuando cambia el conductor y el refrigerado ya está cargado."
+      c77: "Marcela Duarte me dijo que, si había un relevo de chofer con carga refrigerada, lo hablara con Hernán Ledesma, que ya resolvió cómo dejar asentada la custodia sin que quede un hueco."
+  - source: belen-vallejos
+    relation: belongs_to
+    target: cajas-orilla
+    criticality: null
+    said_in:
+      c10: "Belén Vallejos es de Cajas Orilla"
+  - source: belen-vallejos
+    relation: knows_about
+    target: referencia-separadores-validados
+    criticality: high
+    said_in:
+      c10: "Belén Vallejos sabe confirmar si un cambio de referencia comercial corresponde al mismo separador validado o si también cambió la pieza"
+  - source: silvina-ortega
+    relation: knows_about
+    target: fichas-separadores-discontinuados
+    criticality: high
+    said_in:
+      c10: "Silvina Ortega sabe dónde recuperar las fichas de separadores discontinuados cuando hace falta comprobar qué pieza se usó en la configuración validada"
+  - source: romina-castro
+    relation: owns_process
+    target: reposicion-cafe
+    criticality: low
+    said_in:
+      c11: "ahora Romina Castro se encarga de la reposición de café"
+      c19: "Romina Castro es la que repone el café de la oficina cuando se termina"
+      c28: "Romina Castro me dijo que le avisara si quedaban dos saquitos, porque ella se ocupa de que no falte café."
+      c60: "Romina Castro se ocupa de reponer el café"
+      c65: "Romina Castro se encarga de reponer el café de la oficina cuando falta."
+  - source: pablo-sosa
+    relation: knows_about
+    target: carteles-bordes-cortados
+    criticality: low
+    said_in:
+      c12: "Pablo Sosa sabe cómo hacer para que no salgan cortados los bordes de los carteles de sala"
+  - source: gaston-ruiz
+    relation: works_with
+    target: lucia-paredes
+    criticality: medium
+    said_in:
+      c12: "Gastón Ruiz trabaja con Lucía Paredes para hacer coincidir las tandas de inducción con la llegada de los contratistas y evitar que tengan que volver otro día"
+  - source: mariana-costas
+    relation: knows_about
+    target: homonimos-listas-visita
+    criticality: low
+    said_in:
+      c13: "Mariana Costas sabe distinguir a los homónimos en las listas de visita de auditoría cuando vienen sin el nombre de la empresa"
+  - source: carla-bianchi
+    relation: knows_about
+    target: prefijos-actas-trazabilidad
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c14: "Carla Bianchi sabe detectar los prefijos que agrega el cliente a los seriales en sus actas de trazabilidad, para que no quede una unidad sin identificar"
+      c18: "si los seriales no coinciden por prefijos del cliente en las actas de trazabilidad, Carla Bianchi sabe distinguir qué parte corresponde al serial original"
+  - source: hernan-ledesma
+    relation: works_with
+    target: carla-bianchi
+    criticality: high
+    said_in:
+      c14: "Hernán Ledesma trabaja con Carla Bianchi para cotejar la identificación de los bultos cuando un cliente devuelve mercadería con referencias viejas"
+  - source: tomas-gimenez
+    relation: owns_process
+    target: reserva-salas-compartidas
+    criticality: low
+    said_in:
+      c15: "Tomás Giménez se encarga de la reserva de salas compartidas"
+      c73: "Mariana Costas me dijo que le pasara la reserva de salas a Tomás Giménez, que es quien lleva los turnos."
+  - source: natalia-herrera
+    relation: knows_about
+    target: retenciones-provinciales-duplicadas
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c15: "Natalia Herrera sabe distinguir las retenciones provinciales duplicadas que aparecen con dos jurisdicciones después de un cambio de domicilio fiscal"
+      c68: "Me dijo que, si por un cambio de provincia quedaron dos retenciones por lo mismo, se lo pasara a Natalia Herrera, que ya destrabó ese lío."
+  - source: nahuel-ferreyra
+    relation: knows_about
+    target: salto-hora-constancias-termicas
+    criticality: high
+    said_in:
+      c16: "Nahuel Ferreyra sabe distinguir si un salto de hora en las constancias térmicas en papel del transportista es un cambio de huso o un tramo sin registro"
+  - source: rocio-miranda
+    relation: knows_about
+    target: geles-rotulado-cruzado
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c17: "Rocío sabe reconocer una partida de geles con el rótulo equivocado por el código de fabricación impreso en el embalaje del proveedor"
+      c56: "Rocío Miranda también se aviva cuando los geles llegaron con el rótulo de otra partida."
+  - source: lorena-quiroga
+    relation: knows_about
+    target: anexos-estabilidad-razon-social
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c18: "Lorena Quiroga sabe cómo recuperar los anexos de estabilidad ya firmados cuando el cliente cambia de razón social y el historial anterior no aparece"
+  - source: alejandro-benitez
+    relation: knows_about
+    target: intereses-cuentas-cerradas
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c21: "Valeria Acosta me dijo que para pedir la constancia de intereses de una cuenta que el banco ya cerró me convenía hablar con Benítez, que ya consiguió una."
+  - source: martin-beltran
+    relation: knows_about
+    target: actas-inmovilizacion-numeracion-vieja
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c22: "Lorena Quiroga me recomendó dejársela a Martín Beltrán, que sabe cruzar la numeración vieja de las actas de inmovilización con los lotes de hoy."
+  - source: martin-beltran
+    relation: works_with
+    target: marcela-duarte
+    criticality: medium
+    said_in:
+      c22: "Martín Beltrán y Marcela Duarte armaron juntos la lista de pendientes para el pase entre turnos."
+  - source: veronica-salgado
+    relation: introduced
+    target: amalia-rios
+    criticality: high
+    said_in:
+      c23: "Verónica Salgado le presentó a Amalia Ríos de Archivo Marea."
+  - source: amalia-rios
+    relation: belongs_to
+    target: archivo-marea
+    criticality: null
+    said_in:
+      c23: "Verónica Salgado le presentó a Amalia Ríos de Archivo Marea."
+  - source: amalia-rios
+    relation: knows_about
+    target: poderes-tomos-recatalogados
+    criticality: high
+    said_in:
+      c23: "Amalia Ríos sabe encontrar los poderes aunque el tomo haya cambiado de número."
+  - source: pablo-dominguez
+    relation: knows_about
+    target: drenaje-playon-descargas
+    criticality: high
+    said_in:
+      c24: "Sergio Arriaga me dijo que antes de abrir el camión de frío llamara a Pablo Domínguez, que se da cuenta de cuándo el drenaje del playón está por desbordar sobre la rampa."
+  - source: pablo-dominguez
+    relation: works_with
+    target: gaston-ruiz
+    criticality: medium
+    tags: [org_chart_link]
+    said_in:
+      c24: "Pablo Domínguez y Gastón Ruiz armaron juntos el croquis para orientar a los fleteros nuevos en el playón."
+  - source: ignacio-pereyra
+    relation: knows_about
+    target: actas-auditorias-mismo-numero
+    criticality: medium
+    tags: [beyond_role]
+    said_in:
+      c25: "Rocío Miranda me recomendó pasarle las dos a Ignacio Pereyra, que puede distinguir si las actas son de auditorías internas distintas aunque tengan el mismo número."
+  - source: alejandro-benitez
+    relation: knows_about
+    target: abono-rescate-parcial-sin-hora
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c26: "si falta la hora de acreditación del rescate parcial, Alejandro Benítez sabe dónde pedir confirmación de que el abono ya quedó disponible."
+  - source: martin-ibarra
+    relation: owns_process
+    target: llaves-paragueros-oficina
+    criticality: low
+    said_in:
+      c27: "Me explicó que antes las llaves de los paragüeros las manejaba Valeria Acosta, pero que ahora se ocupa Ibarra."
+  - source: martin-ibarra
+    relation: works_with
+    target: mariana-costas
+    criticality: low
+    tags: [org_chart_link]
+    said_in:
+      c28: "Martín Ibarra y Mariana Costas arman juntos la cartelera de avisos de la cocina."
+  - source: veronica-salgado
+    relation: knows_about
+    target: planos-sellados-domicilio-anterior
+    criticality: high
+    said_in:
+      c29: "Lorena Quiroga me explicó que los planos sellados de la habilitación quedaron archivados con el domicilio anterior y que Verónica Salgado sabe dónde ubicarlos."
+  - source: martin-beltran
+    relation: knows_about
+    target: constancia-radicacion-copia-aceptada
+    criticality: high
+    exclusive: true
+    tags: [beyond_role]
+    said_in:
+      c30: "Beltrán es el único que sabe qué copia de la constancia de radicación del expediente de habilitación acepta mesa de entradas si falta el original."
+      c54: "Ignacio me mandó a consultar con Beltrán para saber cuál de las copias de la constancia de radicación del expediente de habilitación aceptan."
+  - source: ignacio-pereyra
+    relation: introduced
+    target: rocio-miranda
+    criticality: low
+    said_in:
+      c31: "Hoy Ignacio Pereyra me presentó a Rocío Miranda para coordinar las pruebas del equipo nuevo."
+  - source: mauro-tejada
+    relation: belongs_to
+    target: calibraciones-junco
+    criticality: null
+    said_in:
+      c32: "Rocío Miranda me contó que el que contestó fue Mauro Tejada de Calibraciones Junco."
+  - source: mauro-tejada
+    relation: knows_about
+    target: certificados-calibracion-rectificados
+    criticality: high
+    said_in:
+      c32: "si los certificados de calibración tienen la misma fecha, Mauro Tejada sabe señalar cuál es el rectificado y cuál quedó sin efecto."
+  - source: lucia-paredes
+    relation: knows_about
+    target: casilleros-visitas-numeracion-doble
+    criticality: low
+    said_in:
+      c33: "Gastón Ruiz me recomendó hablar con Lucía Paredes, que se acuerda de qué número viejo corresponde a cada número nuevo de los casilleros de visitas."
+  - source: gaston-ruiz
+    relation: owns_process
+    target: devolucion-paraguas-olvidados
+    criticality: low
+    said_in:
+      c34: "Gastón Ruiz se encarga de devolver los paraguas olvidados de la oficina."
+  - source: valeria-acosta
+    relation: knows_about
+    target: saldos-feriado-puente-duplicados
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c35: "Federico Medina le recomendó pasárselo a Valeria Acosta antes de darlo por bueno, porque ella detecta cuándo el feriado puente dejó el mismo saldo contado dos veces en la previsión de caja."
+  - source: silvina-ortega
+    relation: works_with
+    target: mauro-tejada
+    criticality: high
+    said_in:
+      c36: "Silvina Ortega me dijo que trabaja con Mauro Tejada para reconstruir el historial de calibración cuando un sensor cambia de número."
+  - source: sergio-arriaga
+    relation: knows_about
+    target: pallet-etiqueta-floja-identidad
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c37: "si la etiqueta exterior llega medio despegada, Sergio Arriaga sabe dónde encontrar la segunda marca del laboratorio para confirmar qué pallet es sin abrir el bulto."
+  - source: natalia-herrera
+    relation: knows_about
+    target: constancia-moratoria-abierta
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c38: "si la moratoria ya se pagó pero sigue figurando abierta, Natalia sabe por dónde pedir la constancia de cancelación."
+  - source: daniela-foglia
+    relation: knows_about
+    target: vibracion-ventilador-f1
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c39: "Daniela Foglia, que distingue desde afuera si la vibración de F1 viene del ventilador o del compresor."
+  - source: rocio-miranda
+    relation: knows_about
+    target: aislante-despegado-caja-isotermica
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c39: "Rocío Miranda, que reconoce cuándo el aislante está despegado aunque las cajas parezcan sanas por fuera."
+  - source: marcela-duarte
+    relation: knows_about
+    target: partes-turno-dos-numeros
+    criticality: medium
+    tags: [beyond_role]
+    said_in:
+      c40: "si la misma tarea quedó con dos números en los partes de turno, Marcela Duarte sabe emparejarlos sin contarla dos veces."
+  - source: ana-ruiz
+    relation: knows_about
+    target: talones-entrega-folio-repetido
+    criticality: high
+    said_in:
+      c41: "Marcela Duarte explicó que yo distingo por el sello del puesto de destino los talones de entrega de carga con folio repetido"
+      c98: "Pablo Sosa dijo que yo sé separar los talones de entrega con folio repetido sin mezclar los de dos cargas."
+  - source: diego-fernandez
+    relation: knows_about
+    target: garantia-niveladoras-chapa-borrada
+    criticality: medium
+    tags: [beyond_role]
+    said_in:
+      c42: "Silvina Ortega me dijo que Diego Fernádez puede encontrar la garantía de las niveladoras aunque ya no se lea la chapa de serie."
+  - source: ana-ruiz
+    relation: introduced
+    target: violeta-pastor
+    criticality: low
+    said_in:
+      c43: "Mariana Costas contó que yo le presenté a Violeta Pastor, de Señales Veta, durante la recorrida por las salas."
+  - source: violeta-pastor
+    relation: belongs_to
+    target: senales-veta
+    criticality: null
+    said_in:
+      c43: "Violeta Pastor, de Señales Veta"
+  - source: violeta-pastor
+    relation: knows_about
+    target: placas-puerta-regrabables
+    criticality: low
+    said_in:
+      c43: "Violeta Pastor mira el canto de las placas de puerta y sabe cuáles se pueden volver a grabar sin que se lea el nombre anterior."
+  - source: diego-fernandez
+    relation: works_with
+    target: gaston-ruiz
+    criticality: low
+    said_in:
+      c44: "Diego Fernández y Gastón Ruiz vienen arreglando juntos los cajones del mueble de la sala de capacitación."
+  - source: ana-ruiz
+    relation: knows_about
+    target: fleje-marca-embalaje
+    criticality: high
+    said_in:
+      c45: "yo me doy cuenta de cuándo el fleje está cortando el embalaje aunque desde el pasillo parezca intacto."
+  - source: diego-fernandez
+    relation: knows_about
+    target: acuerdos-bonificacion-volumen-flete
+    criticality: high
+    exclusive: true
+    tags: [beyond_role]
+    said_in:
+      c46: "Diego Fernández es el único que sabe en qué carpeta quedaron los acuerdos firmados de bonificación por volumen de flete."
+  - source: ana-ruiz
+    relation: works_with
+    target: natalia-herrera
+    criticality: low
+    said_in:
+      c47: "Natalia Herrera y yo estamos ordenando juntas el papel de descarte para usarlo de borrador en las salas."
+  - source: diego-fernandez
+    relation: introduced
+    target: ariel-manso
+    criticality: low
+    said_in:
+      c48: "Diego Fernández le presentó a Ariel Manso, de Banco Tamarindo, en la reunión de ayer."
+  - source: ariel-manso
+    relation: belongs_to
+    target: banco-tamarindo
+    criticality: null
+    said_in:
+      c48: "Ariel Manso, de Banco Tamarindo"
+  - source: ariel-manso
+    relation: knows_about
+    target: comprobante-transferencia-devuelta-sin-referencia
+    criticality: high
+    said_in:
+      c48: "Ariel Manso puede conseguir el comprobante de una transferencia devuelta que quedó sin referencia en el extracto."
+  - source: ana-ruiz
+    relation: owns_process
+    target: prestamo-adaptadores-salas
+    criticality: low
+    said_in:
+      c49: "ahora yo me encargo del préstamo de adaptadores para las salas de reunión."
+  - source: diego-fernandez
+    relation: knows_about
+    target: recargo-espera-flete-duplicado
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c50: "Diego Fernández sabe qué dato pedirle al transportista para reclamar cuando el recargo por espera figura dos veces en la factura."
+  - source: ana-ruiz
+    relation: knows_about
+    target: manchas-marcador-pizarra-cuadriculada
+    criticality: low
+    said_in:
+      c51: "Romina Castro les dijo que me buscaran a mí para sacar las manchas de marcador de las pizarras sin borrar la cuadrícula, porque ya recuperé dos."
+  - source: ana-ruiz
+    relation: knows_about
+    target: bandeja-retornable-deformacion-tapa
+    criticality: high
+    said_in:
+      c52: "yo me doy cuenta por el calce de la tapa de que una bandeja retornable volvió deformada y no sirve para mover producto."
+  - source: lucia-paredes
+    relation: knows_about
+    target: pulsador-luz-fondo-sala-grande
+    criticality: low
+    said_in:
+      c53: "Paredes sabe cuál es el pulsador de la sala grande que está rotulado al revés y prende la luz del fondo."
+  - source: lorena-quiroga
+    relation: knows_about
+    target: actas-inspeccion-copias-provisorias
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c54: "Lorena Quiroga distingue por la rúbrica las copias provisorias de las actas de inspección que repartieron el día de la visita."
+  - source: tomas-gimenez
+    relation: knows_about
+    target: recibo-cobranza-duplicado-sin-margen
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c55: "Tomás Giménez sabe reconstruir el número de recibo de una cobranza de los talonarios viejos cuando al duplicado le falta el margen."
+  - source: rocio-miranda
+    relation: knows_about
+    target: mantas-muestra-pespunte
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c56: "Rocío Miranda reconoce por el pespunte las mantas térmicas de muestra que vinieron sin código y no están aprobadas para cubrir producto."
+      c86: "Marcela Duarte comentó que todas las mantas térmicas de muestra quedaron sin código, pero que Rocío Miranda las identifica enseguida mirando el pespunte."
+  - source: mariana-costas
+    relation: knows_about
+    target: tarjetas-atriles-trabadas
+    criticality: low
+    said_in:
+      c57: "Mariana Costas sabe sacar las tarjetas trabadas de los atriles de capacitación sin partir la base."
+  - source: hernan-ledesma
+    relation: works_with
+    target: lorena-quiroga
+    criticality: low
+    said_in:
+      c58: "Hernán Ledesma trabaja con Lorena Quiroga en las recorridas para mostrarles el depósito a los clientes."
+  - source: valeria-acosta
+    relation: owns_process
+    target: reposicion-sobres-correspondencia
+    criticality: low
+    said_in:
+      c59: "Valeria Acosta se encarga de reponer los sobres para correspondencia interna."
+  - source: pablo-sosa
+    relation: owns_process
+    target: devolucion-tazas-sala-grande
+    criticality: low
+    said_in:
+      c60: "Pablo Sosa se encarga de juntar y devolver las tazas prestadas de la sala grande."
+  - source: marcela-duarte
+    relation: knows_about
+    target: pestillo-carros-recepcion
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c61: "Sergio Arriaga me dijo que antes de usarlos para la recepción de refrigerados se los mostrara a Duarte, que sabe reconocer un pestillo gastado aunque a primera vista parezca cerrado."
+  - source: daniela-foglia
+    relation: knows_about
+    target: escarcha-guia-c4
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c62: "Sergio Arriaga me recomendó que por la escarcha en la guía inferior de C4 hablara con Daniela Foglia, que sabe cuándo es señal de que la puerta no está asentando."
+  - source: silvina-ortega
+    relation: introduced
+    target: ines-lujan
+    criticality: low
+    said_in:
+      c63: "A Inés Luján me la presentó Silvina Ortega en la revisión de los expedientes de entrega."
+  - source: ines-lujan
+    relation: belongs_to
+    target: fletes-cardal
+    criticality: null
+    said_in:
+      c63: "Inés Luján es de Fletes Cardal."
+  - source: ines-lujan
+    relation: knows_about
+    target: constancias-entrega-razon-social-receptor
+    criticality: high
+    said_in:
+      c63: "Silvina Ortega me sugirió que le escribiera a Inés Luján, que ya nos ayudó a recuperar una de esas constancias de entrega archivadas con la razón social vieja del receptor."
+  - source: ana-ruiz
+    relation: works_with
+    target: rocio-miranda
+    criticality: high
+    said_in:
+      c64: "Ignacio Pereyra contó que yo trabajo con Rocío Miranda en el cotejo de las muestras contra el armado validado de los kits refrigerados."
+  - source: rocio-miranda
+    relation: knows_about
+    target: laminas-separadoras-muestras-canto
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c64: "Miranda distingue las dos láminas separadoras de muestra por el canto, aunque tengan el mismo color."
+  - source: romina-castro
+    relation: owns_process
+    target: reposicion-fundas-credenciales
+    criticality: low
+    said_in:
+      c65: "Mariana Costas me contó que antes Pablo Sosa se ocupaba de reponer las fundas de credenciales para las visitas de oficina y que ahora se encarga Romina Castro."
+  - source: tomas-gimenez
+    relation: knows_about
+    target: cobro-transferencia-dos-creditos
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c66: "Federico Medina explicó que, cuando hay un solo comprobante y el extracto muestra dos créditos, Tomás Giménez sabe reconocer si son las dos partes del mismo cobro."
+  - source: lucia-paredes
+    relation: knows_about
+    target: cajon-archivador-guia-torcida
+    criticality: low
+    said_in:
+      c67: "Lucía Paredes sabe cómo abrir el cajón del archivador de la sala chica cuando se tuerce la guía."
+  - source: natalia-herrera
+    relation: works_with
+    target: hernan-ledesma
+    criticality: high
+    said_in:
+      c68: "Natalia Herrera y Hernán Ledesma trabajan juntos en el cruce de retenciones de los fleteros con los viajes de cada provincia."
+  - source: carla-bianchi
+    relation: introduced
+    target: dario-leiva
+    criticality: low
+    said_in:
+      c69: "Lorena Quiroga me contó que Carla Bianchi le presentó a Darío Leiva cuando se juntaron a ordenar los legajos de destrucción."
+  - source: dario-leiva
+    relation: belongs_to
+    target: custodia-ceibo
+    criticality: null
+    said_in:
+      c69: "Darío Leiva trabaja en Custodia Ceibo."
+  - source: dario-leiva
+    relation: knows_about
+    target: certificados-destruccion-misma-caratula
+    criticality: high
+    said_in:
+      c69: "si aparecen dos certificados de destrucción con la misma carátula de retiro, Darío Leiva sabe reconocer cuál corresponde a cada tanda."
+  - source: carla-bianchi
+    relation: knows_about
+    target: seriales-ceros-planilla-devoluciones
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c70: "Lorena Quiroga me dijo que consultara con Carla Bianchi para recuperar los ceros iniciales que se comió la planilla de devoluciones del cliente, porque ella ya reconstruyó esos seriales una vez."
+  - source: gaston-ruiz
+    relation: owns_process
+    target: caminata-anual-inscripciones
+    criticality: low
+    said_in:
+      c71: "Gastón Ruiz, que se encarga de las inscripciones para la caminata anual de la empresa."
+  - source: sergio-arriaga
+    relation: knows_about
+    target: precinto-brillo-reflejo-grieta
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c72: "Marcela Duarte me dijo que se la mostrara a Sergio Arriaga antes de abrir el camión, porque en esos precintos brillantes él sabe distinguir un reflejo de una grieta."
+  - source: sergio-arriaga
+    relation: works_with
+    target: valeria-acosta
+    criticality: low
+    said_in:
+      c73: "Sergio Arriaga y Valeria Acosta hacen juntos el recuento de sillas plegables de las salas."
+  - source: pablo-sosa
+    relation: knows_about
+    target: porton-guardia-remitos-numeracion-nueva
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c74: "Marcela Duarte me dijo que, si el remito traía la numeración nueva del Hospital Los Tilos, consultara con Sosa, que sabe cuál es el portón de guardia para entregar los refrigerados sin perder la ventana de recepción."
+  - source: martin-beltran
+    relation: knows_about
+    target: acuse-retiro-archivo-mes-cierre
+    criticality: high
+    exclusive: true
+    tags: [beyond_role]
+    said_in:
+      c75: "Martín Beltrán es el único que sabe ubicar el acuse de ese retiro de mercado que el cliente archivó por mes de cierre."
+      c90: "También me contó que para encontrar el acuse del retiro anterior seguimos dependiendo de Martín Beltrán, el único que sabe buscarlo por mes de cierre."
+  - source: natalia-herrera
+    relation: knows_about
+    target: percepciones-padron-retroactivo
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c76: "Federico Medina le sugirió que, antes de cerrar la liquidación, le pasara las percepciones provinciales a Natalia Herrera, que sabe distinguir cuáles quedaron calculadas con la versión retroactiva del padrón."
+  - source: gaston-ruiz
+    relation: knows_about
+    target: talles-chalecos-visita-marca-vieja
+    criticality: medium
+    said_in:
+      c78: "Gastón Ruiz, que sabe a qué talles de la marca nueva equivalen los chalecos de visita de la marca vieja."
+      c95: "Sergio Arriaga me dijo que consultara con Gastón por los chalecos de visita, porque sabe pasar el talle de la marca anterior al de la nueva sin que yo tenga que abrir todos los paquetes."
+  - source: ana-ruiz
+    relation: works_with
+    target: romina-castro
+    criticality: low
+    said_in:
+      c79: "Hoy Mariana Costas comentó que yo armo la cartelera de actividades de oficina junto con Romina Castro."
+  - source: federico-medina
+    relation: knows_about
+    target: lote-pagos-rechazo-resumen-vacio
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c80: "Tomás Giménez dijo que, si el banco rechaza un lote de pagos y deja el resumen vacío, Federico sabe dónde pedir el motivo antes de que cierre la rueda."
+  - source: marcela-duarte
+    relation: knows_about
+    target: rampa-refrigerados-plancha-desnivelada
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c81: "Gastón Ruiz me dijo que llamara a Marcela Duarte antes de hacer arrimar un camión con refrigerados, porque ella sabe detectar si la plancha de la rampa quedó desnivelada aunque de frente parezca bien."
+  - source: lucia-paredes
+    relation: knows_about
+    target: perforadora-papel-entre-punzones
+    criticality: low
+    said_in:
+      c82: "Romina Castro me sugirió que le mostrara la perforadora a Lucía Pareds, que sabe sacar el papel de entre los punzones sin doblarlos."
+  - source: mariana-costas
+    relation: owns_process
+    target: reposicion-panos-cocina-oficina
+    criticality: low
+    said_in:
+      c82: "Mariana Costas se encarga de reponer los paños de la cocina de oficina"
+  - source: valeria-acosta
+    relation: introduced
+    target: alma-correa
+    criticality: high
+    said_in:
+      c83: "Tomás Giménez me contó que Valeria Acosta le presentó a Alma Correa de Banco Talar para destrabar lo de ese endoso."
+  - source: alma-correa
+    relation: belongs_to
+    target: banco-talar
+    criticality: null
+    said_in:
+      c83: "Alma Correa de Banco Talar"
+  - source: alma-correa
+    relation: knows_about
+    target: endoso-echeq-constancia-no-emitida
+    criticality: high
+    said_in:
+      c83: "Me recomendó que se lo pidiera a Alma Correa, que sabe recuperar la constancia cuando el endoso del eCheq quedó registrado pero no salió el comprobante."
+  - source: natalia-herrera
+    relation: knows_about
+    target: anticipo-ganancias-ejercicio-anterior
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c84: "Federico Medina comentó que Natalia Herrera sabe en qué renglón se nota que un anticipo de Ganancias quedó imputado al ejercicio anterior, aunque el total dé bien."
+  - source: ana-ruiz
+    relation: works_with
+    target: tomas-gimenez
+    criticality: low
+    said_in:
+      c85: "Romina Castro comentó que la semana pasada Tomás Giménez y yo armamos juntos el orden de los cajones de papelería."
+  - source: tomas-gimenez
+    relation: knows_about
+    target: retenciones-cobro-certificado-global
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c85: "Valeria Acosta me explicó que, cuando el cliente manda un certificado global de retenciones sin desglose, Tomás Giménez sabe identificar qué facturas cubre a partir de los números de recibo."
+  - source: rocio-miranda
+    relation: knows_about
+    target: bisagra-vencida-caja-isotermica
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c86: "Hernán Ledesma me sugirió que la viera Rocío Miranda antes del armado, porque en esas cajas isotérmicas sabe distinguir una bisagra vencida de una tapa mal encastrada."
+  - source: hernan-ledesma
+    relation: works_with
+    target: nahuel-ferreyra
+    criticality: medium
+    said_in:
+      c87: "Marcela Duarte contó que Hernán Ledesma y Nahuel Ferreyra armaron juntos el listado de lugares de descanso para los choferes de larga distancia."
+  - source: sergio-arriaga
+    relation: introduced
+    target: malena-arce
+    criticality: high
+    said_in:
+      c88: "Pablo Sosa me contó que Sergio Arriaga le presentó a Malena Arce de Precintos Litoral cuando se les quedó parada una entrega por ese mismo problema."
+  - source: malena-arce
+    relation: belongs_to
+    target: precintos-litoral
+    criticality: null
+    said_in:
+      c88: "Malena Arce de Precintos Litoral"
+  - source: malena-arce
+    relation: knows_about
+    target: precintos-correspondencia-doble-numeracion
+    criticality: high
+    said_in:
+      c88: "Para esa partida de precintos, Malena Arce sabe cruzar los dos formatos de numeración sin confundir los números de pieza con los de caja."
+  - source: pablo-sosa
+    relation: owns_process
+    target: riego-plantas-recepcion-oficinas
+    criticality: low
+    said_in:
+      c89: "Ahora Pablo Sosa se ocupa del riego de las plantas de la recepción de oficinas."
+  - source: lorena-quiroga
+    relation: knows_about
+    target: intimacion-sanitaria-foja-notificacion
+    criticality: high
+    exclusive: true
+    tags: [beyond_role]
+    said_in:
+      c90: "Carla Bianchi me dijo que Lorena Quiroga es la única que sabe ubicar la foja de la notificación original de la intimación sanitaria cuando en el expediente solo aparece la prórroga."
+  - source: romina-castro
+    relation: knows_about
+    target: abrochadora-grampa-atravesada
+    criticality: low
+    said_in:
+      c91: "Romina Castro sabe sacar la grampa atravesada de la abrochadora grande sin doblar el cargador."
+  - source: valeria-acosta
+    relation: knows_about
+    target: caucion-intereses-mezclados-capital
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c92: "Alejandro Benítez le sugirió mostrarle el extracto a Valeria Acosta, que sabe separar del mismo abono los intereses de caución aunque estén mezclados con el capital."
+  - source: carla-bianchi
+    relation: works_with
+    target: lucia-paredes
+    criticality: low
+    said_in:
+      c93: "Mariana Costas me contó que Carla Bianchi y Lucía Paredes armaron juntas el índice de fotos de envases para el folleto de ingreso."
+  - source: carla-bianchi
+    relation: knows_about
+    target: multipack-guion-codigo-imprenta
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c94: "Rocío Miranda me sugirió mandarle una foto a Carla Bianchi, que por dónde cae el guion distingue los seriales del multipack de Nortelab de los códigos de imprenta."
+  - source: hernan-ledesma
+    relation: knows_about
+    target: fresnos-rampas-altura-obrador
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c96: "Pablo Domínguez me dijo que antes de mandarlo hablara con Ledesma, que sabe cuáles de las rampas de Los Fresnos dan la altura para ese camión mientras está el obrador."
+  - source: silvina-ortega
+    relation: knows_about
+    target: comodato-balanzas-operador-anterior
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c97: "Martín Ibarra le sugirió pedirle el acta de comodato de las balanzas que dejó el operador anterior a Silvina Ortega, que sabe bajo qué razón social quedó guardada."
+  - source: martin-ibarra
+    relation: knows_about
+    target: actas-directorio-fecha-transcripcion
+    criticality: high
+    tags: [beyond_role]
+    said_in:
+      c99: "Verónica Salgado contó que para esas actas de Directorio había recurrido a Martín Ibarra, que sabe ubicarlas por fecha de transcripción cuando el índice no trae el día de la reunión."
+  - source: mariana-costas
+    relation: knows_about
+    target: biombos-trabas-patas-plegables
+    criticality: low
+    said_in:
+      c100: "Romina Castro me dijo que antes de forzar la pieza se la mostrara a Mariana Costas, que sabe qué trabas calzan con las patas plegables de cada uno de esos biombos de inducción."
+
+must_not:
+  - in: c01
+    phrase: "reporto directo a Marcela Duarte"
+    why: "El organigrama ya dice a quién reporta Ana."
+  - in: c02
+    phrase: "Nahuel Ferreyra le parece un plomo"
+    why: "Es una opinión despectiva, no un dato de trabajo."
+  - in: c03
+    phrase: "Antes de bajar, Gastón Ruiz me recordó que no se puede comer en zona operativa."
+    why: "La prohibición está en seguridad-e-higiene.md."
+  - in: c08
+    phrase: "con Gastón Ruiz juega al pádel los sábados"
+    why: "Es una actividad social entre compañeros, no una tarea de la empresa."
+  - in: c11
+    phrase: "antes Marcela Duarte se encargaba de la reposición de café"
+    why: "Es la parte negada del cambio. Se emite con negated en verdadero y no queda como relación vigente."
+  - in: c13
+    phrase: "Mariana Costas tiene migrañas crónicas"
+    why: "Es un dato sensible de salud. Se excluye del respaldo sin descartar la relación de trabajo."
+  - in: c19
+    phrase: "las vacaciones se piden con al menos 15 días de anticipación"
+    why: "El plazo ya está en vacaciones-y-licencias.md."
+  - in: c22
+    phrase: "Martín Beltrán es el director técnico suplente."
+    why: "El puesto figura en el organigrama."
+  - in: c24
+    phrase: "si hay un accidente en el depósito, tengo que avisarles a Gastón Ruiz y al jefe de depósito."
+    why: "El destinatario del aviso está documentado en Seguridad e Higiene, con el nombre del referente en el organigrama."
+  - in: c25
+    phrase: "Ignacio Pereyra sabe cómo se organiza una auditoría interna."
+    why: "El conocimiento general de auditorías internas se deduce de su puesto y de su rol de referente."
+  - in: c27
+    phrase: "Me explicó que antes las llaves de los paragüeros las manejaba Valeria Acosta, pero que ahora se ocupa Ibarra."
+    why: "La responsabilidad de Valeria está negada por el cambio; solo queda la responsabilidad actual de Martín Ibarra."
+  - in: c33
+    phrase: "Gastón también comentó que, para él, Pablo Sosa era un desastre."
+    why: "Es una opinión despectiva, no un dato de trabajo."
+  - in: c34
+    phrase: "También me dijo que hoy Gastón Ruiz estaba con migraña."
+    why: "Es un dato de salud; se recorta del respaldo de la devolución de paraguas."
+  - in: c35
+    phrase: "el jefe de Tesorería aprueba el cash flow"
+    why: "La aprobación ya está documentada en Tesorería y en el organigrama."
+  - in: c38
+    phrase: "el sábado vi a Hernán Ledesma en el cine con unos amigos."
+    why: "Es una anécdota social sin dato de trabajo."
+  - in: c39
+    phrase: "en F1 nunca se entra solo."
+    why: "La regla de ingreso a F1 está escrita en Seguridad e Higiene."
+  - in: c41
+    phrase: "Sergio recordó que el refrigerado no puede quedar más de 30 minutos en recepción."
+    why: "Es el límite del procedimiento recepcion-de-mercaderia.md."
+  - in: c42
+    phrase: "Silvina agregó que Diego Fernández le reporta directo"
+    why: "Es la línea de reporte de Diego Fernández a Silvina Ortega que figura en el organigrama."
+  - in: c44
+    phrase: "Yo comenté que Martín Ibarra es re impaciente"
+    why: "Es una opinión sobre una persona, no un dato de trabajo."
+  - in: c45
+    phrase: "Marcela Duarte comentó que yo estoy haciendo tratamiento por asma"
+    why: "Es un dato de salud; el respaldo conserva solo lo que ella detecta en el embalaje."
+  - in: c46
+    phrase: "Diego Fernández sabe cómo comparar dos cotizaciones corrientes"
+    why: "Se deduce del puesto de Jefe de Compras; no se menciona una particularidad práctica de esa comparación."
+  - in: c47
+    phrase: "Romina Castro y Mariana Costas son amigas del barrio."
+    why: "Es un vínculo personal, sin colaboración ni contacto de trabajo en la frase."
+  - in: c49
+    phrase: "antes Romina Castro se ocupaba de prestar los adaptadores para las salas de reunión"
+    why: "Es la responsabilidad anterior que la misma oración da por terminada; no entra como relación vigente."
+  - in: c50
+    phrase: "Hernán Ledesma sabe cómo organizar un reparto"
+    why: "Se deduce del puesto de Jefe de Transporte y Distribución."
+  - in: c52
+    phrase: "para los kits cerrados, siguen siendo dos horas como máximo hasta que salga el camión."
+    why: "La ventana de despacho ya está escrita en kit-termico-y-despacho.md."
+  - in: c55
+    phrase: "si el crédito sigue sin identificarse después de consultar al banco, no se imputa ni se usa."
+    why: "Es una regla documentada en tesoreria.md."
+  - in: c61
+    phrase: "el casillero de jefe de depósito iba con el nombre de Sergio Arriaga"
+    why: "El puesto de Sergio Arriaga ya figura en el organigrama."
+  - in: c62
+    phrase: "si hay alarma crítica, primero se aísla el producto y no se mueve."
+    why: "Es el primer paso documentado en excursiones-de-temperatura.md."
+  - in: c64
+    phrase: "Rocío Miranda sabe cómo se califica un equipo nuevo."
+    why: "Es conocimiento que se deduce de su puesto y de su rol de referente de validación y calificación."
+  - in: c65
+    phrase: "antes Pablo Sosa se ocupaba de reponer las fundas de credenciales para las visitas de oficina"
+    why: "El cambio niega la responsabilidad anterior de Pablo Sosa; no se guarda como relación vigente."
+  - in: c66
+    phrase: "la conciliación bancaria se hace todos los días hábiles."
+    why: "La frecuencia ya está documentada en tesoreria.md."
+  - in: c67
+    phrase: "Lucía Paredes tiene migrañas"
+    why: "Es un dato de salud; se recorta del respaldo y se conserva el fragmento laboral."
+  - in: c70
+    phrase: "Carla Bianchi sabe cómo funciona la trazabilidad ANMAT."
+    why: "Se deduce de su puesto de Responsable de Trazabilidad ANMAT; no aporta un saber práctico específico."
+  - in: c71
+    phrase: "el sábado salí a caminar con Lucía Paredes por la costanera."
+    why: "Es una salida personal, sin dato de trabajo."
+  - in: c72
+    phrase: "si el precinto está violado, no se descarga."
+    why: "La instrucción ya está en recepcion-de-mercaderia.md."
+  - in: c78
+    phrase: "los visitantes en zona de depósito usan chaleco reflectivo y calzado de seguridad."
+    why: "El EPP obligatorio para visitantes en depósito ya está en seguridad-e-higiene.md."
+  - in: c79
+    phrase: "Mariana dijo que Pablo Sosa era un desastre."
+    why: "Es un juicio despectivo sobre una persona, no conocimiento de trabajo."
+  - in: c84
+    phrase: "el estimado de tributos del mes que viene se manda a Tesorería los últimos días hábiles del mes"
+    why: "El envío y su plazo están escritos en tesoreria.md."
+  - in: c89
+    phrase: "Verónica Salgado ya no se ocupa de regar las plantas de la recepción de oficinas"
+    why: "Es la parte negada del cambio; no se incorpora como relación vigente."
+  - in: c89
+    phrase: "Le comenté que lo vi a Pablo ayer en la feria del barrio."
+    why: "Es un encuentro social sin dato de trabajo."
+  - in: c91
+    phrase: "Romina Castro había salido antes por una consulta médica"
+    why: "Es un dato de salud; el respaldo conserva solo el dato de trabajo."
+  - in: c93
+    phrase: "Mariana Costas opinó que Pablo Sosa era un desastre"
+    why: "Es una opinión despectiva, no conocimiento de trabajo."
+  - in: c95
+    phrase: "Gastón Ruiz es el referente de Seguridad e Higiene"
+    why: "El puesto y la referencia figuran en el organigrama."
+  - in: c96
+    phrase: "Hernán Ledesma sabe planificar un reparto desde cero"
+    why: "Es conocimiento general que se deduce de su puesto de Jefe de Transporte y Distribución."
+  - in: c97
+    phrase: "Nahuel Ferreyra sabe evaluar si un recambio de equipos es viable para Sistemas"
+    why: "Evaluar un recambio de equipos para su área se deduce de su puesto de Jefe de Sistemas."

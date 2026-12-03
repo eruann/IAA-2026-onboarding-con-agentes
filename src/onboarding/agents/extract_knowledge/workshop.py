@@ -13,7 +13,7 @@ knowledge/informal_network/: acá solo se llaman.
 from pathlib import Path
 
 # 1. Pruebas ad hoc (andamiaje): checks.py de este agente
-from onboarding.agents.extract_knowledge.checks import GRAPH_PAGE, authorize
+from onboarding.agents.extract_knowledge.checks import GRAPH_PAGE, authorize, run_ground_truth
 
 # 2. Del agente (producto): node.py de este agente
 from onboarding.agents.extract_knowledge.node import extract_triples
@@ -50,6 +50,17 @@ WORKSHOP = Workshop(
             "contradicciones). Poné uno o varios (3, 5, 7), aprobar o rechazar, y te "
             "muestra qué hizo y lo que queda. La organización, si la escribís, se guarda "
             "en quien le falte («falta» en la lista).",
+        ),
+        Tool(
+            run_ground_truth,
+            "Medir la cobertura",
+            "Pasa las conversaciones de prueba por tu agente, en orden, sobre un grafo "
+            "aparte (no toca el tuyo, pero mientras corre toda la app usa ese grafo: "
+            "conviene correrla desde la terminal, ver el LEEME), y te da precisión, "
+            "recall y F1 contra el grafo "
+            "esperado, en total y por tipo de relación, con lo que falta, lo que sobra y lo "
+            "que quedó repetido. Con 100 conversaciones tarda 15 a 20 minutos con Haiku "
+            "(unas 3 llamadas por conversación). Necesita un modelo con salida estructurada.",
         ),
     ),
     embeds=(
