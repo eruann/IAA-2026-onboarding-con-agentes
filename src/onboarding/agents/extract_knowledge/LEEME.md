@@ -47,7 +47,10 @@
   eco en las llamadas de la sala chica"), la relación va a ese tema y el guardado no
   la duplica. Lo decide el modelo, con sus instrucciones en `same_topic_prompt.md`;
   ante la duda, tema nuevo. Si la persona no tiene temas, o el nombre es idéntico
-  (eso ya lo junta el guardado), no se llama al modelo.
+  (eso ya lo junta el guardado), no se llama al modelo. Le muestra como mucho 20
+  temas por relación, los que más palabras comparten con el nuevo. Si un tema se
+  junta con otro, la herramienta con que se hace ("se hace con Zoom") va al tema que
+  quedó; y si el modelo falla, se guarda todo como vino.
 - `knowledge/informal_network/triples.py` → `KnowledgeTriple`: la forma de una
   relación, lo que el resto del sistema usa de tu parte.
 - `knowledge/informal_network/store.py` → `save_triples` / `load_graph`: guardan
@@ -187,7 +190,8 @@ conversaciones de prueba (`eval/informal_network_conversations.yaml`).
   se saltea alguno de esos grupos; y las listas de lo que falta, lo repetido, lo de
   más y lo que no tenía que entrar (`must_not`). El grafo que quedó va a `eval/runs/`.
   Con 100 conversaciones tarda 15 a 20 minutos con Haiku y gasta (unas 3 o 4
-  llamadas por conversación: la cuarta, si alguien nombrado ya tiene temas). Podés comparar dos modelos: corren uno después del otro.
+  llamadas por conversación: la cuarta, si alguien nombrado ya tiene temas). Podés
+  comparar dos modelos: corren uno después del otro.
   Desde la terminal: `docker compose exec app python -c "from
   onboarding.agents.extract_knowledge.checks import run_ground_truth;
   print(run_ground_truth())"` (usa el modelo estructurado del `.env`). Conviene la

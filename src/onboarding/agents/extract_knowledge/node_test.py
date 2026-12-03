@@ -14,9 +14,11 @@ from langchain_core.messages import SystemMessage
 from onboarding.agents.common import Models
 from onboarding.agents.extract_knowledge import extract_triples, make_extract_knowledge
 from onboarding.agents.extract_knowledge.node import (
+    _MAX_KNOWN_TOPICS,
     _SCHEMA,
     EXTRACTION_PROMPT,
     TOP_PROCEDURES,
+    _closest_topics,
     _review_if_unplaced,
 )
 from onboarding.knowledge import KnowledgeTriple, load_graph, save_triples
@@ -173,7 +175,10 @@ class _PorEsquema:
         class _Output:
             def invoke(self, messages: list):
                 model.seen[title] = messages
-                return model.outputs.get(title)
+                output = model.outputs.get(title)
+                if isinstance(output, Exception):  # el modelo falla
+                    raise output
+                return output
 
         return _Output()
 
@@ -684,6 +689,87 @@ def test_sin_temas_guardados_o_con_el_mismo_nombre_no_se_pregunta(grafo: Path) -
 
         assert "mismo_tema" not in modelo.seen
         assert len(_temas(grafo)) == 1
+
+
+def test_la_herramienta_va_al_tema_que_ya_estaba(grafo: Path) -> None:
+    _ya_sabe_del_eco()
+    con_zoom = "Cortar el eco en las llamadas de la sala chica se hace con Zoom."
+    modelo = _PorEsquema(
+        {
+            "extraccion": {
+                "triples": [_eco()],
+                "inferred": [],
+                "tool_facts": [
+                    {
+                        "thing": "cortar el eco en las llamadas de la sala chica",
+                        "tool": "Zoom",
+                        "evidence": con_zoom,
+                    }
+                ],
+            },
+            "misma_persona": _es_ignacio(),
+            "mismo_tema": {"matches": [{"index": 0, "same_as": "eco en la sala chica"}]},
+        }
+    )
+
+    make_extract_knowledge(Models.same(modelo))({"input": f"{_ECO} {con_zoom}"})
+
+    # La herramienta queda en el tema de Ignacio, no en uno suelto con el nombre dicho,
+    # y de ahí se deduce que sabe de Zoom
+    nodos = {n["name"]: n for n in load_graph(grafo)["nodes"]}
+    assert nodos["eco en la sala chica"]["attributes"]["tool"] == "Zoom"
+    assert "cortar el eco en las llamadas de la sala chica" not in nodos
+    assert _temas(grafo) == ["eco en la sala chica", "Zoom"]
+
+
+def test_el_mismo_tema_repetido_despues_de_juntarlo_no_se_duplica(grafo: Path) -> None:
+    _ya_sabe_del_eco()
+    modelo = _PorEsquema(
+        {
+            # El segundo se llama igual que el primero: no se pregunta por él
+            "extraccion": {
+                "triples": [_eco(), _eco("Cortar el eco en las llamadas de la sala chica")]
+            },
+            "misma_persona": _es_ignacio(),
+            "mismo_tema": {"matches": [{"index": 0, "same_as": "eco en la sala chica"}]},
+        }
+    )
+
+    make_extract_knowledge(Models.same(modelo))({"input": _ECO})
+
+    assert _temas(grafo) == ["eco en la sala chica"]
+
+
+def test_si_el_modelo_falla_se_guarda_igual(grafo: Path) -> None:
+    _ya_sabe_del_eco()
+    modelo = _PorEsquema(
+        {
+            "extraccion": {"triples": [_eco()]},
+            "misma_persona": _es_ignacio(),
+            "mismo_tema": RuntimeError("el proveedor no responde"),
+        }
+    )
+
+    make_extract_knowledge(Models.same(modelo))({"input": _ECO})
+
+    # Lo extraído no se pierde: queda como tema aparte
+    assert _temas(grafo) == [
+        "eco en la sala chica",
+        "cortar el eco en las llamadas de la sala chica",
+    ]
+
+
+def test_al_modelo_le_llegan_los_temas_mas_parecidos_hasta_el_tope() -> None:
+    otros = [f"tema número {n}" for n in range(_MAX_KNOWN_TOPICS + 5)]
+    conocidos = ["eco en la sala chica", *otros, "sala chica"]
+
+    elegidos = _closest_topics("cortar el eco de la sala chica", conocidos + ["sala chica"])
+
+    assert len(elegidos) == _MAX_KNOWN_TOPICS
+    # Primero los que comparten más palabras ("sala", "chica"), sin repetir; si empatan,
+    # los más recientes
+    assert elegidos[:2] == ["sala chica", "eco en la sala chica"]
+    assert elegidos[2] == otros[-1]
 
 
 def test_en_trabaja_con_el_objeto_tambien_se_resuelve_como_persona(grafo: Path) -> None:

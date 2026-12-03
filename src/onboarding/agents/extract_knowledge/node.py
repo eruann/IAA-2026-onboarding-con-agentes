@@ -492,6 +492,9 @@ def _resolve(
 
 
 _REJECTED = 2  # estado de una arista rechazada en el grafo (store.py): no cuenta
+# Cuántos temas de la persona, como mucho, se le muestran al modelo por relación: los que
+# más palabras comparten con el tema nuevo. Sin tope, el pedido crece con el grafo
+_MAX_KNOWN_TOPICS = 20
 
 
 def _node_id(name: str) -> str:
@@ -500,15 +503,32 @@ def _node_id(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
 
 
+def _closest_topics(topic: str, known: list[str]) -> list[str]:
+    """Los temas ya conocidos más parecidos al nuevo, sin repetir y hasta el tope: los
+    que más palabras comparten (4 letras o más, sin plural); si empatan, primero los
+    más recientes (los de esta conversación van al final de `known`)."""
+    wanted = {_stem(w) for w in _words(topic) if len(w) >= 4}
+
+    def shared(name: str) -> int:
+        return len(wanted & {_stem(w) for w in _words(name) if len(w) >= 4})
+
+    unique = list(dict.fromkeys(reversed(known)))
+    return sorted(unique, key=shared, reverse=True)[:_MAX_KNOWN_TOPICS]
+
+
 def _reuse_known_topics(
     triples: list[KnowledgeTriple], model: BaseChatModel
-) -> list[KnowledgeTriple]:
+) -> tuple[list[KnowledgeTriple], dict[str, str]]:
     """Si la persona ya tiene ese mismo saber dicho con otras palabras ("eco en la sala
     chica" y "cortar el eco de la sala chica"), la relación va al tema que ya existe y
     el guardado no la duplica. Lo decide el modelo, contra los temas que la persona ya
     tiene en el grafo con esa relación y los que salieron antes en esta conversación.
-    Si nadie tiene temas, no se llama al modelo; si la salida viene rota, quedan como
-    estaban (un tema de más es mejor que perder uno)."""
+    Si nadie tiene temas, no se llama al modelo; si la salida viene rota o el modelo
+    falla, quedan como estaban (un tema de más es mejor que perder uno).
+
+    Devuelve también qué tema quedó en lugar de cuál (id del tema dicho -> el que
+    queda), para que lo demás de la conversación (la herramienta con que se hace)
+    vaya al mismo tema."""
     graph = load_graph()
     names = {n["id"]: n["name"] for n in graph["nodes"]}
     topics: dict[tuple[str, str], list[str]] = {}  # (persona, relación) -> sus temas
@@ -524,10 +544,10 @@ def _reuse_known_topics(
         known = topics.setdefault((_node_id(t.subject_id or t.subject), t.relation), [])
         # Con el mismo nombre ya lo junta el guardado: no hace falta preguntar
         if known and _node_id(t.object) not in {_node_id(name) for name in known}:
-            asked[i] = list(dict.fromkeys(known))
+            asked[i] = _closest_topics(t.object, known)
         known.append(t.object)
     if not asked:
-        return triples
+        return triples, {}
 
     schema = {
         "title": "mismo_tema",
@@ -557,9 +577,14 @@ def _reuse_known_topics(
         )
         listing += "".join(f"   - {name}\n" for name in candidates)
     question = HumanMessage(f"<relaciones>\n{listing}</relaciones>")
-    output = invoke_structured(
-        model, schema, [SystemMessage(load_prompt(SAME_TOPIC_PROMPT)), question]
-    )
+    try:
+        output = invoke_structured(
+            model, schema, [SystemMessage(load_prompt(SAME_TOPIC_PROMPT)), question]
+        )
+    except Exception:
+        # Este paso es opcional: si el modelo falla, se guarda lo extraído tal cual
+        # en vez de perderlo todo
+        return triples, {}
     same: dict[int, str] = {}
     for item in output.get("matches", []) if isinstance(output, dict) else []:
         try:
@@ -571,17 +596,23 @@ def _reuse_known_topics(
         if chosen:
             same[index] = chosen
 
-    # Si eligió uno de esta misma conversación que a su vez ya estaba, va al que quedó
+    # Si eligió uno de esta misma conversación que a su vez ya estaba, va al que quedó.
+    # Y si el tema reemplazado se repite más adelante con el mismo nombre (no se le
+    # preguntó al modelo: era idéntico), también va al que quedó
     kept: dict[tuple[str, str, str], str] = {}  # (persona, relación, tema) -> el que queda
+    renamed: dict[str, str] = {}  # id del tema dicho -> el que queda (sin importar quién)
     result = []
     for i, t in enumerate(triples):
-        if i in same:
+        if t.relation in _ROLE_RELATIONS:
             person = _node_id(t.subject_id or t.subject)
-            topic = kept.get((person, t.relation, _node_id(same[i])), same[i])
-            kept[(person, t.relation, _node_id(t.object))] = topic
-            t = replace(t, object=topic)
+            said = (person, t.relation, _node_id(t.object))
+            if i in same:
+                kept[said] = kept.get((person, t.relation, _node_id(same[i])), same[i])
+            if said in kept:
+                renamed.setdefault(said[2], kept[said])
+                t = replace(t, object=kept[said])
         result.append(t)
-    return result
+    return result, renamed
 
 
 def _review_if_unplaced(triples: list[KnowledgeTriple]) -> list[KnowledgeTriple]:
@@ -764,8 +795,11 @@ def make_extract_knowledge(models: Models) -> Node:
             return _who_knows(topic.strip(" ¿?.!"), models.structured)
         extracted, facts = _extract(text, models.structured)
         triples, matches, renamed = _resolve(extracted, models.structured)
-        # Con la persona ya resuelta: si ese saber ya lo tiene con otras palabras, va ahí
-        triples = _reuse_known_topics(triples, models.structured)
+        # Con la persona ya resuelta: si ese saber ya lo tiene con otras palabras, va ahí.
+        # La herramienta con que se hace va al mismo tema, no a uno suelto con el nombre
+        # que se dijo
+        triples, same_topics = _reuse_known_topics(triples, models.structured)
+        facts = [replace(f, thing=same_topics.get(_node_id(f.thing), f.thing)) for f in facts]
         triples = _review_if_unplaced(triples)
         triples = _review_if_off_role(triples, models.structured)
         # Con qué herramienta se hace algo: se anota en el grafo y, si alguien ya lo
