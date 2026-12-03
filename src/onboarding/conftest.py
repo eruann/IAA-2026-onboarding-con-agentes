@@ -125,6 +125,22 @@ def fake_llm() -> FakeListChatModel:
     return FakeListChatModel(responses=["respuesta de prueba"])
 
 
+@pytest.fixture
+def no_knowledge(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    """Para los tests que pasan por answer_question sin ser de la base: la
+    documentación no trae nada y el grafo está vacío.
+
+    Sin esto, `retrieve` y `who_knows_about` leen lo que haya en la base y en el
+    grafo de quien corre los tests, y sin Postgres el turno falla. Acá
+    `who_knows_about` corre igual, pero sobre un grafo vacío aparte.
+    """
+    monkeypatch.setattr("onboarding.agents.answer_question.node.retrieve", lambda query, k=3: [])
+    monkeypatch.setattr(
+        "onboarding.knowledge.informal_network.store.GRAPH_PATH",
+        tmp_path / "informal_network.json",
+    )
+
+
 # --- Modelos falsos. Ninguno llama a un modelo real: sin red y sin costo. ---
 
 

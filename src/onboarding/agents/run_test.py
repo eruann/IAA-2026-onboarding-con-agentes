@@ -4,6 +4,7 @@ from langchain_core.language_models import FakeListChatModel
 from onboarding.agents import TurnError, path_text, run_turn
 
 
+@pytest.mark.usefixtures("no_knowledge")
 def test_un_turno_devuelve_respuesta_y_recorrido(fake_llm: FakeListChatModel) -> None:
     result = run_turn("¿Quién es el Jefe de Tesorería?", model=fake_llm)
 

@@ -17,6 +17,7 @@ def test_el_chat_del_taller_habla_con_el_coordinador() -> None:
     assert WORKSHOP.intent is None
 
 
+@pytest.mark.usefixtures("no_knowledge")
 def test_revisa_que_cada_nodo_devuelva_lo_que_espera_el_coordinador(
     fake_llm: FakeListChatModel,
 ) -> None:
@@ -46,6 +47,7 @@ def test_dice_a_que_nodo_iria_un_mensaje() -> None:
     assert "**answer_question**" in route_message("¿Quién es el jefe de Compras?")
 
 
+@pytest.mark.usefixtures("no_knowledge")
 def test_ab_compara_el_coordinador_con_un_nodo_directo(fake_llm: FakeListChatModel) -> None:
     same = ab_test("answer_question", "¿Quién es el jefe de Compras?", model=fake_llm)
     other = ab_test("generate_quest", "¿Quién es el jefe de Compras?", model=fake_llm)
@@ -54,6 +56,7 @@ def test_ab_compara_el_coordinador_con_un_nodo_directo(fake_llm: FakeListChatMod
     assert "⚠️ El coordinador eligió **answer_question**; vos elegiste **generate_quest**." in other
 
 
+@pytest.mark.usefixtures("no_knowledge")
 def test_ab_sin_pregunta_repite_el_ultimo_mensaje_del_chat(fake_llm: FakeListChatModel) -> None:
     history = (("user", "¿Quién es el jefe?"), ("assistant", "Diego"), ("user", "¿Y su jefa?"))
 

@@ -18,6 +18,7 @@ from onboarding.agents.state import Intent
 
 
 # recorrido: tests-grafo
+@pytest.mark.usefixtures("no_knowledge")
 def test_grafo_responde_pregunta_con_modelo_fake(fake_llm: FakeListChatModel) -> None:
     graph = build_graph(fake_llm)
 
@@ -27,6 +28,7 @@ def test_grafo_responde_pregunta_con_modelo_fake(fake_llm: FakeListChatModel) ->
     assert result["output"].startswith("No encontré «cómo pido una compra»")
 
 
+@pytest.mark.usefixtures("no_knowledge")
 def test_grafo_sin_intent_va_a_responder_pregunta(fake_llm: FakeListChatModel) -> None:
     graph = build_graph(fake_llm)
 
@@ -38,6 +40,7 @@ def test_grafo_sin_intent_va_a_responder_pregunta(fake_llm: FakeListChatModel) -
 # extract_knowledge no va acá: necesita un modelo con salida estructurada, que el
 # fake no tiene. Lo prueba su propio test (agents/extract_knowledge/node_test.py).
 @pytest.mark.parametrize("intent", ["generate_quest", "answer_question", "validate_evidence"])
+@pytest.mark.usefixtures("no_knowledge")
 def test_cada_intencion_llega_a_su_nodo(intent: str, fake_llm) -> None:
     graph = build_graph(fake_llm)
 
