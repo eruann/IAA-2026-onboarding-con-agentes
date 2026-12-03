@@ -1,13 +1,11 @@
 """Crea las tablas de la red informal (nodes y edges)
 
-Revision ID: 0004
-Revises: 0003
-Create Date: 2026-11-16
+Revision ID: 0010
+Revises: 0009
+Create Date: 2026-12-03
 
-Otros PRs abiertos también traen una 0004 (#41, #42): antes de mergear, rebase sobre
-main y renumerar esta para que siga a la última (el CI controla que haya una sola
-cabeza). El grafo que había en data/informal_network.json no se importa acá: se trae
-con `python -m onboarding.knowledge.informal_network importar-json` (ADR 0015).
+El grafo que había en data/informal_network.json no se importa acá: se trae con
+`python -m onboarding.knowledge.informal_network importar-json` (ADR 0015).
 """
 
 from collections.abc import Sequence
@@ -16,8 +14,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision: str = "0004"
-down_revision: str | None = "0003"
+revision: str = "0010"
+down_revision: str | None = "0009"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
