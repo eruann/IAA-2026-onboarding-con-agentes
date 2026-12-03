@@ -129,6 +129,18 @@ def test_sin_coincidencia_busca_en_los_temas_cercanos(grafo: Path, structured_ll
     assert "- impuestos\n- compras" in modelo.seen[0].content
 
 
+def test_la_ficha_dice_si_se_la_encontro_por_un_tema_cercano(grafo: Path, structured_llm) -> None:
+    save_triples([_triple("Joaquín", "impuestos"), _triple("Ana", "compras")], grafo)
+
+    [cercano] = who_knows_about(
+        "liquidación de IVA", model=structured_llm({"topics": ["impuestos"]}), detailed=True
+    )
+    [directo] = who_knows_about("impuestos", detailed=True)
+
+    assert (cercano.name, cercano.nearby, cercano.about) == ("Joaquín", True, "impuestos")
+    assert (directo.name, directo.nearby, directo.about) == ("Joaquín", False, "")
+
+
 def test_con_coincidencia_por_palabras_no_busca_temas_cercanos(
     grafo: Path, structured_llm, monkeypatch: pytest.MonkeyPatch
 ) -> None:

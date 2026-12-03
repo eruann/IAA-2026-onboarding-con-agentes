@@ -79,6 +79,11 @@ class Expert:
     # Si las relaciones por las que se la deriva están aprobadas: "confirmada",
     # "pendiente" o "1 de 2 confirmadas". Vacío en `person_profile`, que no tiene relación
     status: str = ""
+    # True si no coincidió por palabras y se la encontró por un tema cercano que eligió
+    # el modelo: quien deriva puede avisar que es lo más parecido, no lo que se pidió
+    nearby: bool = False
+    # Ese tema cercano ("licencias" para "vacaciones"). Vacío si coincidió por palabras
+    about: str = ""
 
 
 @lru_cache
@@ -314,9 +319,10 @@ def who_knows_about(
 
     Por defecto, solo los nombres: es lo acordado con los demás roles (RAG deriva
     con `people[0]`). Con `detailed=True`, la ficha de cada una (`Expert`): su
-    puesto y su empresa si se saben (`person_profile`), por qué se la deriva y si
-    sus relaciones están aprobadas. Los dos `@overload` de arriba simulan la
-    sobrecarga: le dicen al editor qué devuelve en cada caso.
+    puesto y su empresa si se saben (`person_profile`), por qué se la deriva, si
+    sus relaciones están aprobadas y si se la encontró por un tema cercano
+    (`nearby` y `about`), para que quien deriva pueda decirlo. Los dos `@overload`
+    de arriba simulan la sobrecarga: le dicen al editor qué devuelve en cada caso.
     """
     facts = what_is_known_about(topic, limit=1000, model=model)
     # Sin repetir, en orden; por id, para no juntar a dos homónimos
@@ -326,6 +332,8 @@ def who_knows_about(
             person_profile(f.person, pid),
             reason=f.reason,
             status=_status([g.confirmed for g in facts if g.person_id == pid]),
+            nearby=f.nearby,
+            about=f.about if f.nearby else "",
         )
         for pid, f in list(people.items())[:limit]
     ]
