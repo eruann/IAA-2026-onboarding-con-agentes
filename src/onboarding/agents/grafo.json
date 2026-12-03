@@ -21,6 +21,13 @@
       "funcion": "make_answer_question.<locals>.answer_question",
       "usa": [
         {
+          "funcion": "quote_is_supported",
+          "via": [
+            "answer_question",
+            "_verified_source"
+          ]
+        },
+        {
           "funcion": "retrieve",
           "via": [
             "answer_question"
@@ -29,14 +36,15 @@
         {
           "funcion": "who_knows_about",
           "via": [
-            "answer_question"
+            "answer_question",
+            "_refer"
           ]
         }
       ],
       "modelo": {
         "via": [
           "answer_question",
-          "ask_model"
+          "_ask"
         ]
       }
     },
@@ -243,7 +251,7 @@
     {
       "funcion": "quote_is_supported",
       "archivo": "src/onboarding/knowledge/rag/citations.py",
-      "usada_por_el_grafo": false,
+      "usada_por_el_grafo": true,
       "modelo": null
     },
     {

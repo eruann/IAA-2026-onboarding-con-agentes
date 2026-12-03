@@ -7,13 +7,16 @@ from onboarding.agents import TurnError, path_text, run_turn
 def test_un_turno_devuelve_respuesta_y_recorrido(fake_llm: FakeListChatModel) -> None:
     result = run_turn("¿Quién es el Jefe de Tesorería?", model=fake_llm)
 
-    assert result.output == "respuesta de prueba"
+    # El fake no sabe dar una respuesta con cita: answer_question deriva
+    assert result.output.startswith("No encontré")
     assert result.path == ["answer_question"]
 
 
 def test_pasa_el_nombre_y_la_conversacion_al_nodo(recording_llm) -> None:
+    # generate_quest le pasa al modelo la conversación tal cual (ask_model)
     run_turn(
         "¿y quién lo reemplaza?",
+        intent="generate_quest",
         actor_name="Ana",
         history=[("user", "¿Quién es el Jefe de Tesorería?"), ("assistant", "Federico Medina")],
         model=recording_llm,
@@ -30,10 +33,10 @@ def test_pasa_el_nombre_y_la_conversacion_al_nodo(recording_llm) -> None:
 
 def test_si_falla_dice_en_que_nodo_y_guarda_el_error_original(failing_llm) -> None:
     with pytest.raises(TurnError) as failure:
-        run_turn("¿Quién es el Jefe de Tesorería?", model=failing_llm)
+        run_turn("¿Quién es el Jefe de Tesorería?", intent="generate_quest", model=failing_llm)
 
     assert failure.value.path == []
-    assert failure.value.failed_node == "answer_question"
+    assert failure.value.failed_node == "generate_quest"
     assert isinstance(failure.value.__cause__, RuntimeError)
 
 

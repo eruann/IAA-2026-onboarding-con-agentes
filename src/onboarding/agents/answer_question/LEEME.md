@@ -49,8 +49,9 @@ El primer PR del rol (ADR 0005, tablas, ingesta de punta a punta, `retrieve()`,
 [issue #16](https://github.com/eruann/IAA-2026-onboarding-con-agentes/issues/16))
 y la conexión de `answer_question` a `retrieve` ya están. También se midió y
 bajó el `k` default (de 5 a 3, mejor precisión con el mismo recall — ver ADR
-0005) y `evaluate_retrieval` ya mide la sección, no solo el documento. Lo que
-sigue:
+0005), `evaluate_retrieval` ya mide la sección, no solo el documento, y el
+agente verifica la cita en el código y deriva cuando no hay respaldo (ver
+"Cómo responde tu agente"). Lo que sigue:
 
 1. Estimación de tokens y costo por ingresante — bloqueada en
    [`llm/callbacks.py`](../../llm/callbacks.py): la tabla `llm_calls` todavía
@@ -60,9 +61,33 @@ sigue:
 2. Seguir afinando Precisión@3 (hoy 51%, ver el ADR 0005): otro tamaño de
    fragmento, o filtrar resultados por un piso de similitud — con cuidado,
    porque el score de este modelo no separa bien las preguntas respondibles
-   de las que no tienen soporte en el corpus (ver el `TODO(rag)` en
-   `node.py`), así que un piso mal elegido puede hacer que el agente derive
-   preguntas que sí podía responder.
+   de las que no tienen soporte en el corpus (ver ADR 0005), así que un piso
+   mal elegido puede hacer que el agente derive preguntas que sí podía
+   responder. Hoy ese filtro lo hace la verificación de la cita.
+
+## Cómo responde tu agente
+
+Primero lo barato, sin LLM; el modelo, de respaldo (`node.py`):
+
+1. `retrieve(pregunta)` trae los 3 fragmentos más parecidos. Si no vuelve
+   ninguno (base vacía), salta al paso 4 sin llamar al modelo.
+2. Una sola llamada al modelo **estructurado** (`models.structured`): devuelve
+   `respuesta`, `cita` (la frase copiada tal cual del fragmento), `documento` y
+   `seccion`, o `sin_respaldo: true`. Las instrucciones están en `prompt.md`.
+3. El código verifica la cita, sin LLM: que el documento y la sección sean de
+   uno de los fragmentos traídos y que `quote_is_supported(cita, fragmento)` dé
+   verdadero. Si pasa, responde con la respuesta más `(Fuente: documento §
+   sección)`, y `citations` lleva solo esa fuente.
+4. Sin respaldo (el modelo lo dijo, la cita no se verificó o no había
+   fragmentos), deriva con `who_knows_about(pregunta, model=models.structured,
+   detailed=True)`. El texto lo arma el código, no el modelo: nombra a la
+   persona con su puesto y empresa, avisa si salió por un tema cercano ("Lo más
+   cercano que sabe la gente: …") y, si no hay nadie, sugiere el jefe o RRHH.
+   `referred_to` lleva el nombre (o nada).
+
+Con un modelo que no sabe devolver datos estructurados (el fake del selector),
+nunca hay cita verificada: siempre deriva, y `who_knows_about` busca solo por
+palabras.
 
 ## Qué probar en el taller
 
@@ -84,12 +109,10 @@ sigue:
   (tamaño de fragmento, modelo de embeddings, `k`) y anotá los números en el PR.
 - **Verificar una cita**: pegá una frase y el texto de un documento. Es el
   control que evita que el bot cite algo que no está.
-- **Chat**: el agente de conocimiento (`answer_question`). Busca con
-  `retrieve`, responde citando documento y sección, y deriva si no encuentra
-  nada (con `who_knows_about`, del rol Grafo, que busca por palabras en el
-  grafo). Ojo: `retrieve` devuelve siempre los fragmentos más parecidos si hay
-  corpus, así que hoy solo deriva con la base vacía; que no invente cuando los
-  fragmentos no alcanzan depende del prompt.
+- **Chat**: el agente de conocimiento (`answer_question`). Probá una pregunta
+  del set con respuesta (tiene que citar documento y sección) y una sin
+  respuesta en el corpus (tiene que derivar y decir a quién). Si responde algo
+  que no esperabas, la fuente te dice de qué fragmento salió.
 
 El set de preguntas (`eval/rag_questions.yaml`) se copia a la imagen al
 construirla: si lo cambiás, `docker compose up --build`.

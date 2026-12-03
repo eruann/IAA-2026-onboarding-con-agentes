@@ -23,7 +23,8 @@ def test_grafo_responde_pregunta_con_modelo_fake(fake_llm: FakeListChatModel) ->
 
     result = graph.invoke({"intent": "answer_question", "input": "¿cómo pido una compra?"})
 
-    assert result["output"] == "respuesta de prueba"
+    # El fake no sabe dar una respuesta con cita: answer_question deriva
+    assert result["output"].startswith("No encontré «cómo pido una compra»")
 
 
 def test_grafo_sin_intent_va_a_responder_pregunta(fake_llm: FakeListChatModel) -> None:
@@ -31,7 +32,7 @@ def test_grafo_sin_intent_va_a_responder_pregunta(fake_llm: FakeListChatModel) -
 
     result = graph.invoke({"input": "hola"})
 
-    assert result["output"] == "respuesta de prueba"
+    assert result["output"].startswith("No encontré «hola»")
 
 
 # extract_knowledge no va acá: necesita un modelo con salida estructurada, que el

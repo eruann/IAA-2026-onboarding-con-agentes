@@ -73,10 +73,10 @@ def test_muestra_el_prompt_de_cada_nodo() -> None:
 def test_preguntarle_a_un_nodo_dice_por_donde_paso_y_cuanto_tardo(
     fake_llm: FakeListChatModel,
 ) -> None:
-    report = ask_node("answer_question", "¿Quién es el Jefe de Tesorería?", fake_llm)
+    report = ask_node("generate_quest", "¿Quién es el Jefe de Tesorería?", fake_llm)
 
     assert report.startswith("respuesta de prueba")
-    assert "Recorrido: Inicio → answer_question → Fin" in report
+    assert "Recorrido: Inicio → generate_quest → Fin" in report
     assert report.endswith(" s**")
 
 
