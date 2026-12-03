@@ -1,10 +1,12 @@
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
+from pydantic import BaseModel
 
 from onboarding.agents.answer_question import NODE, make_answer_question
 from onboarding.agents.answer_question import node as node_module
 from onboarding.agents.common import Models
 from onboarding.knowledge import Expert, RetrievedChunk
+from onboarding.llm import OUTPUT_TOKENS
 
 CHUNK = RetrievedChunk(
     text="Toda compra se pide por el formulario interno y la aprueba el jefe de área.",
@@ -214,3 +216,34 @@ def test_con_un_modelo_sin_salida_estructurada_deriva_por_palabras(
 
     assert calls == [fake_llm, None]
     assert result["referred_to"] == "Romina Castro"
+
+
+class LengthFinishReasonError(Exception):
+    """Con el mismo nombre que el de OpenAI: el reintento lo reconoce por el nombre."""
+
+
+class _ModeloQueRazona(BaseModel):
+    """Con el tope de get_chat_model (1024) gasta todo pensando y no le entra el JSON;
+    con lugar, responde. Anota cada tope que usó."""
+
+    max_tokens: int = 1024
+    topes: list[int] = []
+
+    def with_structured_output(self, schema: dict, method: str) -> "_ModeloQueRazona":
+        return self
+
+    def invoke(self, messages: list) -> dict:
+        self.topes.append(self.max_tokens)
+        if self.max_tokens < OUTPUT_TOKENS:
+            raise LengthFinishReasonError("no entró")
+        return VALID
+
+
+def test_si_el_modelo_razona_y_no_le_entra_reintenta_con_mas_lugar(fake_retrieve) -> None:
+    fake_retrieve([CHUNK])
+    model = _ModeloQueRazona()
+
+    result = make_answer_question(Models.same(model))({"input": "¿Cómo pido una compra?"})
+
+    assert result["citations"] == ["compras.md § Pedido de compra"]
+    assert model.topes == [1024, OUTPUT_TOKENS]
