@@ -190,6 +190,7 @@ migración falla, el contenedor nuevo no levanta y Render mantiene el anterior.
 | Render: spin down | ~15 minutos sin tráfico; ~1 minuto para despertar |
 | Render: horas | 750 horas de instancia gratis por mes, por workspace |
 | Render: una instancia | sin escalado horizontal (nos alcanza) |
+| Render: disco efímero | lo que la app escribe en archivos se borra en cada deploy y reinicio: todo lo que tiene que durar va a la base (por eso el grafo está en tablas, ADR 0015) |
 | Neon: sin vencimiento | a diferencia del Postgres gratis de Render, que se borra a los 30 días |
 
 ## Si algo se rompe

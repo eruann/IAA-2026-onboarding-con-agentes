@@ -25,6 +25,7 @@ Estados: `propuesta` → `aceptada` → `reemplazada por 000X`.
 | [0012](0012-taller-en-la-carpeta-del-agente.md) | El taller de cada rol vive en la carpeta de su agente | aceptada |
 | [0013](0013-producto-sin-andamiaje.md) | El producto funciona sin el andamiaje | aceptada |
 | [0014](0014-perfiles-de-modelo.md) | Perfiles de modelo: cada tarea pide lo que necesita | aceptada |
+| [0015](0015-grafo-en-tablas.md) | El grafo de la red informal se guarda en las tablas nodes y edges | aceptada |
 | [0016](0016-personas-y-puestos.md) | Personas con legajo y puestos: el organigrama y quién aprueba van por puesto | aceptada |
 
 Plantilla: [_plantilla.md](_plantilla.md)

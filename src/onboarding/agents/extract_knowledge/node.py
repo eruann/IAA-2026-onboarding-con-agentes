@@ -783,9 +783,8 @@ def _report(
 # recorrido: nodo-red-informal
 def make_extract_knowledge(models: Models) -> Node:
     def extract_knowledge(state: OnboardingState) -> dict:
-        # TODO(grafo): pasar de data/informal_network.json a nodes/edges, y correr
-        # al final de cada conversación (no solo cuando se elige este nodo) sin
-        # pisar la respuesta que ya dio otro agente.
+        # TODO(grafo): correr al final de cada conversación (no solo cuando se elige
+        # este nodo) sin pisar la respuesta que ya dio otro agente.
         text = state.get("input", "")
         # Una pregunta se responde con el grafo; una conversación se extrae. Que
         # termine en "?" las distingue: "Diego, como siempre, sabe de Excel" se extrae

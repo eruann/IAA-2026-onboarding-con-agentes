@@ -16,6 +16,7 @@ docker compose run --rm app ruff check .       # lint
 docker compose run --rm app ruff format .      # formato
 docker compose run --rm app alembic upgrade head
 docker compose run --rm app python -m onboarding.agents.lineage  # regenerar agents/grafo.json
+docker compose run --rm app python -m onboarding.knowledge.informal_network importar-json  # traer a la base el grafo de data/informal_network.json (una vez)
 ```
 
 `agents/grafo.json` es la arquitectura del grafo (nodos, flechas, qué usa cada

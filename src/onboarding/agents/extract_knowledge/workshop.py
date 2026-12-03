@@ -68,7 +68,7 @@ WORKSHOP = Workshop(
         Embed(
             "Ver el grafo",
             GRAPH_PAGE,
-            "El grafo real (data/informal_network.json): nodos por tipo y cada relación "
+            "El grafo real (el de la base): nodos por tipo y cada relación "
             "con su #id, llena si está confirmada y rayada si está pendiente. Arrastrá "
             "los nodos y pasá el mouse por una flecha para ver la frase. Después de "
             "extraer o autorizar, tocá Recargar.",

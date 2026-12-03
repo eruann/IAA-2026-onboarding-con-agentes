@@ -1,14 +1,24 @@
-"""El grafo en JSON se prueba sobre un archivo temporal: nada toca data/."""
+"""La lógica del grafo se prueba sobre un JSON temporal (nada toca data/ ni la base).
+Al final, los de las tablas (`db`): el mismo grafo guardado en nodes y edges, dentro
+de una transacción que se revierte."""
 
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from sqlalchemy.orm import Session
 
+from onboarding.knowledge.informal_network import store
+from onboarding.knowledge.informal_network.models import GraphEdge, GraphNode
 from onboarding.knowledge.informal_network.store import (
     CONFIRMED,
     PENDING,
     REJECTED,
     SaveReport,
+    import_json,
     load_graph,
     pending_reviews,
     rename_person,
@@ -407,6 +417,50 @@ def test_aprobar_una_contradiccion_rechaza_la_otra_y_cierra_el_conflicto(tmp_pat
     assert _edges(path, "contradicts") == []
 
 
+def _chocan(tema: str) -> list[KnowledgeTriple]:
+    """Dos personas que dicen ser las únicas a cargo del mismo tema: un conflicto."""
+    return [
+        _triple("Diego", tema, f"Diego es el único que hace {tema}.", exclusive=True),
+        _triple("Ana", tema, f"Ana es la única que hace {tema}.", exclusive=True),
+    ]
+
+
+def _cierra_el_primero_y_abre_otro(path: Path | None = None) -> list[str]:
+    """Dos conflictos abiertos, se cierra el primero y aparece uno nuevo: devuelve los
+    ids de los conflictos que quedan."""
+    save_triples(_chocan("compra de lápices"), path)
+    save_triples(_chocan("pago de facturas"), path)
+    primero = next(e for e in load_graph(path)["edges"] if e["target"] == "compra-de-lapices")
+    review(primero["id"], approve=True, path=path)
+    save_triples(_chocan("caja chica"), path)
+    return [n["id"] for n in load_graph(path)["nodes"] if n["type"] == "conflict"]
+
+
+def test_la_hora_se_guarda_en_utc_aunque_la_maquina_este_en_otra_zona(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "grafo.json"
+    monkeypatch.setenv("TZ", "America/Argentina/Buenos_Aires")
+    time.tzset()
+    try:
+        save_triples([_triple()], path)
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+    (edge,) = _edges(path)
+    saved = datetime.fromisoformat(edge["created_at"]).replace(tzinfo=UTC)
+    assert abs(datetime.now(UTC) - saved) < timedelta(minutes=1)
+
+
+def test_un_conflicto_nuevo_no_repite_el_id_de_uno_abierto(tmp_path: Path) -> None:
+    # Contar los conflictos (y no tomar el más alto) repetía conflicto-2
+    assert _cierra_el_primero_y_abre_otro(tmp_path / "grafo.json") == [
+        "conflicto-2",
+        "conflicto-3",
+    ]
+
+
 def test_rechazar_una_contradiccion_deja_la_otra_pendiente(tmp_path: Path) -> None:
     path = tmp_path / "grafo.json"
     save_triples(
@@ -672,3 +726,173 @@ def test_un_error_de_tipeo_de_una_letra_igual_encuentra_la_cosa(tmp_path: Path) 
     assert "tablero-de-gestio" not in {n["id"] for n in load_graph(path)["nodes"]}
     # Dos letras de diferencia ya es otra cosa
     assert save_tool("tablero de gesti", "Superset", con_tipeo, path) == []
+
+
+# --- El grafo en las tablas (ADR 0015) ---------------------------------------------
+
+
+@pytest.fixture
+def en_la_base(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> Session:
+    """El grafo en las tablas, sin ruta: `store` usa la sesión del test (que se revierte
+    al final) y arranca con las tablas vacías, haya lo que haya en la base local."""
+
+    @contextmanager
+    def misma_sesion(session: Session | None = None, commit: bool = False) -> Iterator[Session]:
+        yield db_session
+
+    monkeypatch.setattr(store, "GRAPH_PATH", None)
+    monkeypatch.setattr(store, "session_scope", misma_sesion)
+    db_session.execute(GraphEdge.__table__.delete())
+    db_session.execute(GraphNode.__table__.delete())
+    return db_session
+
+
+def _grafo_con_de_todo(path: Path) -> dict:
+    """Un grafo en JSON con todo lo que sabe escribir store.py: dos relaciones
+    exclusivas que chocan (nodo conflict y aristas contradicts), una deducida con nota,
+    una duda de identidad con su peso, atributos de persona y una herramienta."""
+    save_triples(
+        [
+            _triple("Diego", exclusive=True, evidence="Diego es el único que compra lápices."),
+            _triple("Ana", exclusive=True, evidence="Ana es la única que compra lápices."),
+            KnowledgeTriple(
+                "Ana",
+                "knows_about",
+                "Excel",
+                "Ana hizo la tabla dinámica.",
+                "low",
+                needs_review=True,
+                review_note="deducido: la tabla es de un Excel",
+                inferred=True,
+                subject_position="Analista",
+                subject_organization="Farmalog Sur",
+            ),
+        ],
+        path,
+    )
+    save_possible_match("Diego F", "Diego", "Diego F nos llamó.", 0.7, 0.5, path)
+    save_tool("compra de lápices", "SAP", "La compra de lápices se carga en SAP.", path)
+    return load_graph(path)
+
+
+@pytest.mark.db
+def test_en_la_base_sin_grafo_esta_vacio(en_la_base: Session) -> None:
+    assert load_graph() == {"nodes": [], "edges": []}
+
+
+@pytest.mark.db
+def test_el_grafo_vuelve_de_la_base_igual_que_entro(en_la_base: Session, tmp_path: Path) -> None:
+    path = tmp_path / "grafo.json"
+    graph = _grafo_con_de_todo(path)
+    # Que el grafo de prueba de verdad tenga de todo
+    assert {"conflict", "person", "process", "topic"} <= {n["type"] for n in graph["nodes"]}
+    assert {"contradicts", "may_be_same", "owns_process", "knows_about"} <= {
+        e["relation"] for e in graph["edges"]
+    }
+
+    assert import_json(path).startswith("Importé")
+
+    # Mismos nodos en el mismo orden, mismas aristas con las mismas claves y valores
+    assert load_graph() == graph
+
+
+@pytest.mark.db
+def test_en_la_base_se_guarda_y_se_revisa(en_la_base: Session) -> None:
+    save_triples([_triple(criticality="medium")])
+    (pendiente,) = pending_reviews()
+
+    review(pendiente.edge_id, approve=True)
+
+    (edge,) = load_graph()["edges"]
+    assert edge["status"] == CONFIRMED
+    assert edge["history"][-1]["evidence"] == "revisión: aprobada"
+
+
+@pytest.mark.db
+def test_en_la_base_unificar_personas_borra_una_y_mueve_sus_relaciones(
+    en_la_base: Session,
+) -> None:
+    save_triples([_triple("Diego F", object="compra de resmas")])
+    save_triples([_triple("Diego")])
+    duda = save_possible_match("Diego F", "Diego", "Diego F nos llamó.", 0.9, 0.8)
+
+    review(duda["id"], approve=True)
+
+    graph = load_graph()
+    assert "diego-f" not in {n["id"] for n in graph["nodes"]}
+    assert {(e["source"], e["target"]) for e in graph["edges"]} == {
+        ("diego", "compra-de-resmas"),
+        ("diego", "compra-de-lapices"),
+    }
+
+
+@pytest.mark.db
+def test_en_la_base_cerrar_un_conflicto_borra_su_nodo_y_sus_aristas(en_la_base: Session) -> None:
+    save_triples(
+        [
+            _triple("Diego", exclusive=True, evidence="Diego es el único que compra lápices."),
+            _triple("Ana", exclusive=True, evidence="Ana es la única que compra lápices."),
+        ]
+    )
+    rival = next(e for e in load_graph()["edges"] if e["source"] == "diego")
+
+    review(rival["id"], approve=True)
+
+    graph = load_graph()
+    assert "conflict" not in {n["type"] for n in graph["nodes"]}
+    assert "contradicts" not in {e["relation"] for e in graph["edges"]}
+
+
+@pytest.mark.db
+def test_en_la_base_un_conflicto_nuevo_despues_de_cerrar_otro_se_guarda(
+    en_la_base: Session,
+) -> None:
+    # Con un id repetido, el guardado chocaba con la clave de nodes y se perdía todo
+    assert _cierra_el_primero_y_abre_otro() == ["conflicto-2", "conflicto-3"]
+
+
+@pytest.mark.db
+def test_en_la_base_entra_un_tema_de_nombre_largo(en_la_base: Session) -> None:
+    # El nombre de un tema lo escribe el modelo: no hay largo máximo
+    tema = "cómo recuperar " + "el comprobante de una transferencia devuelta " * 8
+
+    save_triples([KnowledgeTriple("Ariel", "knows_about", tema, "Ariel sabe.", "low")])
+
+    assert tema in {n["name"] for n in load_graph()["nodes"]}
+
+
+@pytest.mark.db
+def test_importar_no_pisa_el_grafo_que_ya_esta(en_la_base: Session, tmp_path: Path) -> None:
+    path = tmp_path / "grafo.json"
+    _grafo_con_de_todo(path)
+    save_triples([_triple()])
+    before = load_graph()
+
+    assert import_json(path).startswith("La base ya tiene un grafo")
+    assert load_graph() == before
+
+
+@pytest.mark.db
+def test_importar_sin_archivo_no_hace_nada(en_la_base: Session, tmp_path: Path) -> None:
+    assert import_json(tmp_path / "no-esta.json").startswith("No hay grafo para importar")
+    assert load_graph() == {"nodes": [], "edges": []}
+
+
+@pytest.mark.db
+def test_importar_no_pisa_lo_que_otro_guardo_mientras_esperaba(
+    en_la_base: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "grafo.json"
+    _grafo_con_de_todo(path)
+    otro = {"nodes": [{"id": "diego", "type": "person", "name": "Diego"}], "edges": []}
+    lock = store._lock
+
+    def otro_guarda_mientras_espera(session: Session) -> None:
+        # Mientras la importación espera el lock, otro guardado termina primero
+        lock(session)
+        store._replace(session, otro)
+
+    monkeypatch.setattr(store, "_lock", otro_guarda_mientras_espera)
+
+    assert import_json(path).startswith("La base ya tiene un grafo")
+    assert load_graph() == otro
